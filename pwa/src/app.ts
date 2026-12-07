@@ -553,6 +553,8 @@ async function renewScreen(account: Account): Promise<void> {
         async () => {
           const { bunkerRelease } = await api.provision(account.userId, session!.relayToken);
           await approve(account, bunkerRelease);
+          // The keykeeper let go of the keys when the old permission ended.
+          if (!(await api.status(account.userId)).armed) await rearm(account);
           await chatScreen(account);
         },
         error.set,
@@ -866,13 +868,13 @@ async function chatScreen(account: Account): Promise<void> {
       {
         paused: "Paused",
         awake: "Awake",
-        waking: "Waking up… a minute or two",
+        waking: "Summoning… a minute or two",
         asleep: failed ? "Asleep · could not start" : spent ? "Asleep · today's hours are used up" : "Asleep · wakes when you write",
       }[state],
     );
     typing.hidden = !(waiting && state === "awake");
 
-    const kind = status && !status.armed ? "paused" : expired ? "expired" : failed ? "failed" : "";
+    const kind = expired ? "expired" : status && !status.armed ? "paused" : failed ? "failed" : "";
     if (kind === bannerKind) {
       // Unchanged.
     } else if (kind === "paused") {
@@ -896,7 +898,7 @@ async function chatScreen(account: Account): Promise<void> {
       );
     } else if (kind === "expired") {
       banner.replaceChildren(
-        h("p", {}, h("b", {}, "Permission has run out. "), "Your Djinni stays asleep until your passkey approves it again."),
+        h("p", {}, h("b", {}, "Permission has run out. "), "The keykeeper has let go of your keys, and your Djinni stays asleep until your passkey approves it again."),
         h("button", { class: "btn btn-small", type: "button", onclick: () => void renewScreen(account) }, "Renew"),
       );
     }

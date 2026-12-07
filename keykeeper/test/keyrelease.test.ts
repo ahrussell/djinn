@@ -55,6 +55,44 @@ test("wake refuses once the delegation has expired", async () => {
   assert.deepEqual(kk.bunker.calls, []);
 });
 
+test("the keys are dropped the moment the delegation ends", async () => {
+  const { kk, userId, passkey } = await enrolled(boot(), makeDelegation({ not_after: "2026-12-06T13:00:00Z" }));
+  assert.equal(kk.keyRelease.status(userId).armed, true);
+  await kk.clock.advance(59 * MINUTE);
+  assert.equal(kk.keyRelease.status(userId).armed, true, "held until the end");
+  await kk.clock.advance(2 * MINUTE);
+  assert.equal(kk.keyRelease.status(userId).armed, false, "dropped with no wake attempted");
+
+  // Not taken back until the passkey has signed new terms.
+  const keys = makeKeys();
+  const arm = () => {
+    const nonce = kk.keyRelease.newChallenge(userId);
+    kk.keyRelease.arm(userId, keys, passkey.credentialId, signAssertion(passkey, armChallenge(nonce, keys)));
+  };
+  assert.throws(arm, /renew it first/);
+  await delegate(kk, userId, passkey, makeDelegation({ not_after: "2026-12-08T12:00:00Z" }));
+  arm();
+  assert.equal(await kk.keyRelease.wake(userId), "started");
+});
+
+test("a delegation ending mid-wake stops the Bunker and drops the keys", async () => {
+  const { kk, userId } = await enrolled(boot(), makeDelegation({ not_after: "2026-12-06T12:05:00Z" }));
+  assert.equal(await kk.keyRelease.wake(userId), "started");
+  await kk.clock.advance(6 * MINUTE);
+  assert.ok(!kk.bunker.running.has(userId), "stopped before its ten minutes were up");
+  assert.equal(kk.keyRelease.status(userId).awake, false);
+  assert.equal(kk.keyRelease.status(userId).armed, false);
+});
+
+test("a renewed delegation moves the moment the keys are dropped", async () => {
+  const { kk, userId, passkey } = await enrolled(boot(), makeDelegation({ not_after: "2026-12-06T13:00:00Z" }));
+  await delegate(kk, userId, passkey, makeDelegation({ not_after: "2026-12-20T12:00:00Z" }));
+  await kk.clock.advance(13 * 24 * 60 * MINUTE);
+  assert.equal(kk.keyRelease.status(userId).armed, true);
+  await kk.clock.advance(24 * 60 * MINUTE + MINUTE);
+  assert.equal(kk.keyRelease.status(userId).armed, false);
+});
+
 test("a Bunker running a different release gets no key and is stopped", async () => {
   const { kk, userId } = await enrolled();
   kk.bunker.release = "tinfoilsh/confidential-agent-sandbox@v1@sha256:evil";

@@ -63,6 +63,7 @@ const CHALLENGE_TTL_MS = 5 * 60_000;
 /** How long a Perimeter settings panel stays open before it is closed for the user. */
 const PANEL_MINUTES = 20;
 const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
 
 function checkKeys(keys: LiveKeys): void {
   if (keys.ownerKey.length !== 32) throw new KeyReleaseError(400, "owner key must be a 32-byte Ed25519 seed");
@@ -94,6 +95,8 @@ export class KeyRelease {
   #lastWake = new Map<string, { result: WakeResult; detail: string; at: number }>();
   /** Open Perimeter panels by session token, each with its closing timer. */
   #panels = new Map<string, { userId: string; port: number; expires: number; timer: unknown }>();
+  /** The timer that lets go of each user's keys when their delegation ends. */
+  #expiry = new Map<string, unknown>();
 
   constructor(db: Db, keys: KeyStore, bunker: BunkerController, clock: Clock, config: Config) {
     this.#db = db;
@@ -262,6 +265,7 @@ export class KeyRelease {
     this.#verify(user, credentialId, assertion, await delegationChallenge(delegation));
     user.delegation = delegation;
     this.#db.commit();
+    this.#watch(userId);
     return delegation;
   }
 
@@ -269,6 +273,10 @@ export class KeyRelease {
   arm(userId: string, keys: LiveKeys, credentialId: string, assertion: Assertion): void {
     const user = this.#user(userId);
     checkKeys(keys);
+    // Keys are held only under a delegation in force: renew it first.
+    if (user.delegation && this.#expired(user.delegation)) {
+      throw new KeyReleaseError(409, "delegation expired; renew it first");
+    }
     const pending = this.#challenges.get(userId);
     this.#challenges.delete(userId);
     if (!pending || pending.expires < this.#clock.now()) {
@@ -276,6 +284,7 @@ export class KeyRelease {
     }
     this.#verify(user, credentialId, assertion, armChallenge(pending.nonce, keys));
     this.#keys.put(userId, keys);
+    this.#watch(userId);
   }
 
   status(userId: string): {
@@ -326,7 +335,10 @@ export class KeyRelease {
     const user = this.#db.state.users[userId]!;
     const delegation = user.delegation;
     if (!delegation) return "no-delegation";
-    if (Date.parse(delegation.not_after) <= this.#clock.now()) return "delegation-expired";
+    if (this.#expired(delegation)) {
+      await this.#expire(userId);
+      return "delegation-expired";
+    }
     const keys = this.#keys.get(userId);
     if (!keys) return "not-armed";
 
@@ -373,6 +385,43 @@ export class KeyRelease {
     } finally {
       this.#awake.delete(userId);
     }
+  }
+
+  #expired(delegation: Delegation): boolean {
+    return Date.parse(delegation.not_after) <= this.#clock.now();
+  }
+
+  /**
+   * Sets the timer that drops the user's keys when their delegation ends.
+   * Keys held before any delegation is signed (during onboarding) have no
+   * such timer.
+   */
+  #watch(userId: string): void {
+    const pending = this.#expiry.get(userId);
+    if (pending !== undefined) this.#clock.clearTimer(pending);
+    this.#expiry.delete(userId);
+    const delegation = this.#db.state.users[userId]?.delegation;
+    if (!delegation || !this.#keys.has(userId)) return;
+    const left = Date.parse(delegation.not_after) - this.#clock.now();
+    if (left <= 0) return void this.#expire(userId);
+    // In steps of a day at most: a timer cannot be set further out than 2^31 ms.
+    this.#expiry.set(userId, this.#clock.setTimer(() => this.#watch(userId), Math.min(left, DAY_MS)));
+  }
+
+  /** The delegation has ended: stop what is running and let go of the keys. */
+  async #expire(userId: string): Promise<void> {
+    const pending = this.#expiry.get(userId);
+    if (pending !== undefined) this.#clock.clearTimer(pending);
+    this.#expiry.delete(userId);
+    // Dropped first, and zeroed: nothing below can fail in a way that keeps them.
+    this.#keys.drop(userId);
+    if (this.#panelOpen(userId)) await this.closePanel(userId);
+    if (this.#awake.has(userId)) await this.#sleep(userId);
+  }
+
+  #panelOpen(userId: string): boolean {
+    for (const panel of this.#panels.values()) if (panel.userId === userId) return true;
+    return false;
   }
 
   #budget(user: UserRecord) {

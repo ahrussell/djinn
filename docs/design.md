@@ -173,6 +173,12 @@ On `wake/<user>` the keykeeper:
 A Bunker running a different release gets no key. Upgrading the Bunker image
 requires a new passkey-signed delegation.
 
+When `not_after` passes, the keykeeper zeroes and drops the user's keys,
+stops their Bunker if it is awake and closes any open Perimeter panel. It
+will not take keys back until the passkey has signed a new delegation, so an
+expired permission leaves nothing on the server to misuse. Keys sent at
+enrolment are held without this timer until the first delegation is signed.
+
 ### Keykeeper storage
 
 The keykeeper mounts a Tinfoil encrypted persistent volume and unlocks it
@@ -448,9 +454,10 @@ Known gaps:
   The owner key also owns the Perimeter; Tinfoil has no narrower role to
   hand it.
 - **The delegation is enforced by keykeeper code, not by cryptography.** The
-  keys it holds do not expire by themselves. They live only in memory, so a
-  restart or a new keykeeper release drops them, but while the published
-  keykeeper runs, the budget and expiry are as good as its source.
+  keys it holds do not expire by themselves. They live only in memory, a
+  restart or a new keykeeper release drops them, and the keykeeper erases
+  them when the delegation ends; but all of that is the published keykeeper
+  doing as written, so the budget and expiry are as good as its source.
 - **Software changes are announced, not gated.** The PWA records the
   keykeeper release it verified and the Bunker and Perimeter releases the
   keykeeper builds from. When any differs at the next sign-in it says so
