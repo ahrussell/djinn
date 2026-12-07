@@ -3,6 +3,7 @@
 // wake, status) and the relay (everything under /relay/). The Perimeter only
 // lets the Bunker reach the /relay/ prefix.
 
+import { PushError, type Push } from "./push.ts";
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { fromB64u, toB64u } from "../../shared/b64.ts";
 import { addEdit, ConnectorError, type OwnClients, pinEdits, removeEdit, modelEdit, setupEdit, signInKey, summarise, webEdit, type Edit, type View } from "./connectors.ts";
@@ -107,6 +108,10 @@ export interface ServerOptions {
   software?: { bunker: string; perimeter: string; keykeeper?: string };
   /** Whether accounts survive a restart, and how the state volume opened or why it did not. */
   storage?: { persistent: boolean; detail: string };
+  /** Notifications: where devices are registered and the key they subscribe with. */
+  push?: Push;
+  /** Minutes between scheduled check-ins; 0 when there are none. */
+  tickMinutes?: number;
 }
 
 export function createKeykeeperServer(keyRelease: KeyRelease, relay: Relay, options: ServerOptions = {}): Server {
@@ -120,7 +125,7 @@ export function createKeykeeperServer(keyRelease: KeyRelease, relay: Relay, opti
   async function keyRoutes(req: IncomingMessage, res: ServerResponse, parts: string[]): Promise<void> {
     const [route, arg] = parts;
     if (req.method === "GET" && route === "config" && parts.length === 1) {
-      return send(res, 200, { bunker: options.bunkerMode ?? "tinfoil", attested: options.attested ?? false, software: options.software ?? null, storage: options.storage ?? null });
+      return send(res, 200, { bunker: options.bunkerMode ?? "tinfoil", attested: options.attested ?? false, software: options.software ?? null, storage: options.storage ?? null, pushKey: options.push?.publicKey() ?? null, tickMinutes: options.tickMinutes ?? 0 });
     }
     if (req.method === "GET" && route === "status" && arg && parts.length === 2) {
       return send(res, 200, keyRelease.status(arg));
@@ -165,6 +170,17 @@ export function createKeykeeperServer(keyRelease: KeyRelease, relay: Relay, opti
     if (route === "provision" && arg && parts.length === 2) {
       requirePwa(req, arg);
       return send(res, 200, await keyRelease.provision(arg));
+    }
+    if (route === "push" && arg && parts.length === 2) {
+      requirePwa(req, arg);
+      if (!options.push) throw new HttpError(501, "this keykeeper sends no notifications");
+      try {
+        options.push.subscribe(arg, (await readJson(req)).endpoint ?? null);
+      } catch (err) {
+        if (err instanceof PushError) throw new HttpError(400, err.message);
+        throw err;
+      }
+      return send(res, 200, {});
     }
     if (route === "recovery" && arg && parts.length === 2) {
       requirePwa(req, arg);

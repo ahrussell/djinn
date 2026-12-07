@@ -17,8 +17,9 @@ metadata.
 Three pieces run in Tinfoil enclaves, and one runs on your device.
 
 - **Bunker and Perimeter (Tinfoil's).** Each user gets their own pair. The
-  Bunker is the agent's machine: the harness, its memory and an encrypted
-  workspace. The Perimeter is its only way out: it holds the credentials for
+  Bunker is the agent's machine: it runs Hermes, an open-source agent
+  harness, with its memory and an encrypted workspace. The model is Kimi,
+  served from Tinfoil's inference enclave. The Perimeter is its only way out: it holds the credentials for
   your connectors and makes the calls, so the agent uses Gmail or GitHub
   without ever seeing a token.
 - **Keykeeper (mine, one container).** A persistent agent needs someone to
@@ -50,6 +51,11 @@ What that gives you:
   twelve-word recovery phrase, generated on your device and shown once at
   setup, unwraps a copy of your keys that the keykeeper stores but cannot
   read. Lose both and the data is gone: there is no backdoor.
+- **It can write first.** Every two hours the keykeeper wakes your Djinni
+  with nothing waiting. It looks at what is new in your accounts and writes
+  only if something needs you, at most three times a day. A notification
+  tells your device that it wrote, and says nothing else: the message stays
+  sealed until you open the app.
 - **Upgrades are visible, and restarts need you.** A keykeeper restart
   (including every upgrade) loses all keys. Your Djinni stops until you sign
   in again, and on that sign-in the app shows what software changed and the

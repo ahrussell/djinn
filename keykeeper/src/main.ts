@@ -1,6 +1,8 @@
 // Entry point. Wires the two modules together. The relay is given only a
 // wake callback; it never sees the KeyStore.
 
+import { Push } from "./push.ts";
+import { Scheduler } from "./scheduler.ts";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -63,7 +65,13 @@ const db = new Db(new FileStore(storeDir));
 // in turn carries messages to and from the relay. `wake` is filled in once
 // all three exist.
 let wake: (userId: string) => void = () => {};
-const relay = new Relay(db, (userId) => wake(userId));
+// Notifications carry no content, so the relay may ask for one without ever
+// touching a key. The contact is the site itself: push services want an
+// address for the operator, and this one names nobody.
+const push = new Push(db, env("DJINN_PUSH_CONTACT", origin.startsWith("https://") ? origin : "https://djinn.invalid"));
+const relay = new Relay(db, (userId) => wake(userId), undefined, (userId) => {
+  push.notify(userId).then((result) => result !== "none" && console.log(`notify ${userId}: ${result}`));
+});
 
 let bunker: BunkerController;
 let shutdown: () => Promise<void> = async () => {};
@@ -155,7 +163,23 @@ const software =
         keykeeper: env("DJINN_FAKE_KEYKEEPER", "local/djinn@dev"),
       }
     : { bunker: `${BUNKER_REPO}@${env("DJINN_BUNKER_TAG", "v0.1.51")}`, perimeter: `${PERIMETER_REPO}@${env("DJINN_PERIMETER_TAG", "v0.1.73")}` };
-createKeykeeperServer(keyRelease, relay, { corsOrigin: origin, bunkerMode: mode, attested, publicUrl, clients, software, storage }).listen(port, host, () => {
+// Scheduled check-ins. Every wake is charged its full length against the
+// daily budget, so the default leaves room for conversation: twelve
+// check-ins of ten minutes in a day of 180.
+const tickMinutes = Number(env("DJINN_TICK_MINUTES", "120"));
+new Scheduler(
+  db,
+  (userId) => {
+    keyRelease.tick(userId).then(
+      // Most users are not armed most of the time; that is not worth a line.
+      (result) => result !== "not-armed" && console.log(`check-in ${userId}: ${result}`),
+      (err) => console.error("check-in failed", err),
+    );
+  },
+  systemClock,
+  tickMinutes,
+).start();
+createKeykeeperServer(keyRelease, relay, { corsOrigin: origin, bunkerMode: mode, attested, publicUrl, clients, software, storage, push, tickMinutes }).listen(port, host, () => {
   console.log(`keykeeper listening on ${host}:${port} (${mode} Bunker${attested ? ", enclave" : ""}), PWA origin ${origin}`);
 });
 

@@ -22,3 +22,16 @@ self.addEventListener("fetch", (event) => {
       .catch(() => caches.match(event.request).then((hit) => hit ?? Response.error())),
   );
 });
+
+// A ping from the keykeeper: the Djinni has written. It carries nothing, so
+// the line shown is fixed; the message is read by opening the app.
+self.addEventListener("push", (event) => {
+  event.waitUntil(self.registration.showNotification("Djinn", { body: "Your Djinni has something for you.", tag: "djinn", icon: "/icon.svg" }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => (open.length ? open[0].focus() : self.clients.openWindow("/"))),
+  );
+});

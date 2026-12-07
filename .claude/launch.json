@@ -36,6 +36,15 @@
         "DJINN_BUNKER=tinfoil DJINN_ENCLAVE_HOMES=\"${TMPDIR:-/tmp}/djinn-enclave-homes\" DJINN_DATA_DIR=./data-enclave-dev DJINN_TINFOIL_LOGIN_FILE=\"$HOME/.tinfoil/config.json\" DJINN_TINFOIL_REGISTRY_ID=https://registry.tinfoil.sh/scopes/97e00986e1e3d8618cf8cc92efbd9430 TINFOIL_NO_UPDATE_CHECK=1 exec node keykeeper/src/main.ts"
       ],
       "port": 8787
+    },
+    {
+      "name": "keykeeper-checkins",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "DJINN_BUNKER=fake DJINN_TICK_MINUTES=1 exec node keykeeper/src/main.ts"
+      ],
+      "port": 8787
     }
   ]
 }

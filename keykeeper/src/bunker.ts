@@ -35,6 +35,12 @@ export interface BunkerController {
   giveChatKey?(userId: string, wrapped: Uint8Array): void;
   stop(userId: string): Promise<void>;
   /**
+   * Tells a running agent that this wake is a scheduled check-in: nobody
+   * wrote, and it should look at what is new. Ignored by an agent that has
+   * not met its owner yet.
+   */
+  tick?(userId: string): void;
+  /**
    * Opens the Perimeter's own settings panel (connections, network policy)
    * and returns the local port it listens on and the session token its API
    * expects. Controllers without a real Perimeter leave this out.
@@ -88,6 +94,10 @@ export class FakeBunker implements BunkerController {
     this.calls.push(`unlock:${userId}`);
     if (this.failOn === "unlock") throw new Error("unlock failed");
     this.unlocked.add(userId);
+  }
+
+  tick(userId: string): void {
+    this.calls.push(`tick:${userId}`);
   }
 
   async stop(userId: string): Promise<void> {

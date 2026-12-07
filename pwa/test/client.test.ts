@@ -115,7 +115,7 @@ test("the browser's arm challenge matches the keykeeper's", async () => {
 test("onboarding and a first conversation, as the PWA performs them", async () => {
   const storage = new MemoryStorage();
   const auth = new DevAuthenticator(storage, ORIGIN, "localhost");
-  assert.deepEqual(await api.config(), { bunker: "fake", attested: false, software: null, storage: null });
+  assert.deepEqual(await api.config(), { bunker: "fake", attested: false, software: null, storage: null, pushKey: null, tickMinutes: 0 });
 
   // Create the passkey, derive every key from it, enrol.
   const created = await auth.create();

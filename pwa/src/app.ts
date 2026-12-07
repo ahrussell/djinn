@@ -20,6 +20,7 @@ import { wander, type Wanderer, type WanderEvents } from "./lamp.ts";
 import { firstWords, firstWordsSent, forgetName, loadIntro, loadName, markNameTold, nameToTell, saveIntro, saveName } from "./name.ts";
 import { deriveOwnerKeys, deriveSessionKeys, relayTokenHash, type OwnerKeys } from "./keys.ts";
 import { WebAuthnAuthenticator, type Authenticator, type PrfOutputs } from "./passkey.ts";
+import { needsInstall, pushState, turnOff, turnOn, type PushState } from "./notify.ts";
 import { generatePhrase, normaliseWord, WORDS, wrapRecovery } from "./phrase.ts";
 import { changes, type Change, type Software } from "./upgrade.ts";
 
@@ -70,6 +71,27 @@ let attested = false;
 let proof: KeykeeperProof | null = null;
 /** What runs now: the keykeeper as verified, and what it builds each user's machines from. */
 let software: Software = { keykeeper: "", bunker: "", perimeter: "" };
+/** The key this keykeeper signs notifications with, if it sends any, and how often it checks in. */
+let pushKey: string | null = null;
+let tickMinutes = 0;
+/** Where this device stands on notifications; refreshed when the chat opens and when it is changed. */
+let notifications: PushState = "unsupported";
+const NOTIFY_ASKED = "djinn.notify.asked";
+
+/** Turns notifications on for this device and tells the keykeeper where to ping it. */
+async function enableNotifications(account: Account): Promise<void> {
+  if (!pushKey) throw new Error("This keykeeper sends no notifications.");
+  await api.setPush(account.userId, session!.relayToken, await turnOn(pushKey));
+  notifications = "on";
+}
+
+async function disableNotifications(account: Account): Promise<void> {
+  await api.setPush(account.userId, session!.relayToken, null);
+  await turnOff();
+  notifications = "off";
+}
+
+const every = (minutes: number) => (minutes % 60 === 0 ? (minutes === 60 ? "every hour" : `every ${minutes / 60} hours`) : minutes === 1 ? "every minute" : `every ${minutes} minutes`);
 let auth: Authenticator = new WebAuthnAuthenticator();
 let session: Session | null = null;
 let stopChat: (() => void) | null = null;
@@ -815,6 +837,14 @@ async function chatScreen(account: Account): Promise<void> {
   let status: Status | null = null;
   let stopped = false;
   let shown = 0;
+  // A device that is already subscribed tells the keykeeper again: its
+  // record may have been lost, and saying so twice costs nothing.
+  void pushState()
+    .then(async (now) => {
+      notifications = now.state;
+      if (pushKey && now.endpoint) await api.setPush(account.userId, current.relayToken, now.endpoint);
+    })
+    .catch(() => {});
   /** Which banner is on screen, so polling does not rebuild a button mid-click. */
   let bannerKind = "";
   let firstPaint = true;
@@ -874,7 +904,8 @@ async function chatScreen(account: Account): Promise<void> {
     );
     typing.hidden = !(waiting && state === "awake");
 
-    const kind = expired ? "expired" : status && !status.armed ? "paused" : failed ? "failed" : "";
+    const offer = !!pushKey && (notifications === "off" || (notifications === "unsupported" && needsInstall())) && shown > 0 && !localStorage.getItem(NOTIFY_ASKED);
+    const kind = expired ? "expired" : status && !status.armed ? "paused" : failed ? "failed" : offer ? "notify" : "";
     if (kind === bannerKind) {
       // Unchanged.
     } else if (kind === "paused") {
@@ -895,6 +926,24 @@ async function chatScreen(account: Account): Promise<void> {
         ),
         ...(wrong ? [] : [h("button", { class: "btn btn-small", type: "button", onclick: () => perimeterScreen(account, false) }, "Connectors")]),
         busyButton("Try again", async () => void (await api.wake(account.userId)), error.set, { class: "btn btn-small btn-quiet" }),
+      );
+    } else if (kind === "notify") {
+      const done = () => {
+        localStorage.setItem(NOTIFY_ASKED, "1");
+        paint();
+      };
+      const install = notifications === "unsupported";
+      banner.replaceChildren(
+        h(
+          "p",
+          {},
+          h("b", {}, "Let your Djinni reach you. "),
+          install
+            ? "On an iPhone, add Djinn to your Home Screen (Share, then Add to Home Screen) and open it from there to get notifications."
+            : `It checks in ${tickMinutes ? every(tickMinutes) : "on a schedule"} and writes when something needs you. The notification says only that it wrote.`,
+        ),
+        ...(install ? [] : [busyButton("Notify me", async () => { await enableNotifications(account); done(); }, error.set, { class: "btn btn-small" })]),
+        h("button", { class: "btn btn-small btn-quiet", type: "button", onclick: done }, install ? "OK" : "Not now"),
       );
     } else if (kind === "expired") {
       banner.replaceChildren(
@@ -1020,6 +1069,25 @@ async function rearm(account: Account): Promise<void> {
   keys.workspaceKey.fill(0);
 }
 
+/** The Details row for notifications: where this device stands, and the button that changes it. */
+function notifyControl(account: Account): Node {
+  const cell = h("span", { class: "notify" });
+  const paint = (problem = "") => {
+    const text = { on: "On for this device", off: "Off", blocked: "Blocked in your browser's settings", unsupported: needsInstall() ? "Add Djinn to your Home Screen first" : "Not available in this browser" }[notifications];
+    const change = async (turn: () => Promise<void>) => {
+      await turn();
+      paint();
+    };
+    cell.replaceChildren(
+      problem || text,
+      notifications === "off" ? busyButton("Turn on", () => change(() => enableNotifications(account)), (problem) => problem && paint(problem), { class: "btn btn-small" }) : "",
+      notifications === "on" ? busyButton("Turn off", () => change(() => disableNotifications(account)), (problem) => problem && paint(problem), { class: "btn btn-small btn-quiet" }) : "",
+    );
+  };
+  paint();
+  return cell;
+}
+
 function details(account: Account, status: Status | null): void {
   const dialog = h("dialog", { class: "sheet" });
   const d = status?.delegation;
@@ -1037,6 +1105,8 @@ function details(account: Account, status: Status | null): void {
       proof ? row("Keykeeper", h("code", { title: `${proof.pin}\ncode ${proof.codeDigest}\nverified ${proof.verifiedAt}` }, `${proof.tag} · verified`)) : [],
       software.bunker ? row("Built from", h("code", { title: `${software.bunker}\n${software.perimeter}` }, `${software.bunker.split("@")[1]} · Perimeter ${software.perimeter.split("@")[1]}`)) : [],
       row("Accounts", account.connected.length ? account.connected.join(", ") : "None connected"),
+      tickMinutes ? row("Checks in", every(tickMinutes).replace(/^e/, "E")) : [],
+      pushKey ? row("Notifications", notifyControl(account)) : [],
       row("Passkey", auth.kind === "dev" ? "Software passkey (development)" : "Device or synced passkey"),
     ),
     h(
@@ -1196,6 +1266,8 @@ async function boot(): Promise<void> {
     const config = await api.config();
     standIn = config.bunker === "fake";
     attested = config.attested || proof !== null;
+    pushKey = config.pushKey ?? null;
+    tickMinutes = config.tickMinutes ?? 0;
     if (attested && !proof) throw new ApiError(0, "unpinned");
     // The keykeeper's own release is the one this page verified, never the one it claims.
     const tag = proof ? summariseProof(proof).release.split(" ")[1] ?? "" : "";

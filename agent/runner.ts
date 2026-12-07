@@ -12,6 +12,7 @@
 //
 // Protocol: one JSON object per line.
 //   in:  {type:"init"}                     first line
+//        {type:"tick"}                     a scheduled check-in: nobody wrote
 //        {type:"key", wrapped}             the chat key, wrapped; base64url
 //        {type:"messages", items:[{id, body}]}
 //   out: {type:"ready"} | {type:"need-key", publicKey} | {type:"reply", body}
@@ -95,7 +96,31 @@ interface State {
   outSeq: number;
   /** Hermes session to resume, so the conversation carries across wakes. */
   session: string | null;
+  /** Messages sent unasked on `day` (UTC), to keep to MAX_UNASKED_PER_DAY. */
+  unasked?: { day: string; count: number };
 }
+
+/**
+ * How often a Djinni may write first in a day. The prompt asks for restraint;
+ * this is the limit that does not depend on the model keeping to it.
+ */
+export const MAX_UNASKED_PER_DAY = 3;
+
+/** What a scheduled check-in asks of the agent. */
+export const CHECK_IN = [
+  "[Scheduled check-in. Your owner did not write this and is not waiting for an answer.]",
+  "Look at what is new in the accounts you can reach since you last looked, and at goals.md. Keep a note in your memory of where you got to, so the next check-in starts from there.",
+  "If there is something your owner would be glad to be interrupted for, reply with a short message to them: what it is and why it matters to them. Re-read the source first and be sure it says what you think it says.",
+  "If nothing is worth interrupting them for, which is the usual case, reply with exactly the single word NOTHING.",
+].join("\n");
+
+/** What a check-in's answer says to send, if anything. */
+export function unasked(answer: string): string | null {
+  const text = answer.trim();
+  return !text || /^nothing\b[\s.!]*$/i.test(text) ? null : text;
+}
+
+const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 function loadState(): State {
   try {
@@ -231,6 +256,30 @@ async function main(): Promise<void> {
     emit({ type: "ack", upTo: item.id });
   }
 
+  /** A scheduled check-in: look at what is new, and write first only if it is worth it. */
+  async function checkIn(): Promise<void> {
+    // Nothing to check for an owner it has not met.
+    if (state.inSeq === 0) return;
+    const today = utcDay(Date.now());
+    if (state.unasked?.day !== today) state.unasked = { day: today, count: 0 };
+    const result = await hermes(CHECK_IN, state.session).catch((err) => {
+      if (!state.session) throw err;
+      log(`could not resume the session (${(err as Error).message}); starting a new one`);
+      return hermes(CHECK_IN, null);
+    });
+    state.session = result.session;
+    const text = unasked(result.text);
+    if (!text) log("check-in: nothing to raise");
+    else if (state.unasked.count >= MAX_UNASKED_PER_DAY) log("check-in: something to raise, but today's limit is reached");
+    else {
+      state.unasked.count += 1;
+      state.outSeq += 1;
+      emit({ type: "reply", body: toB64u(await seal(chatKey!, "to-user", state.outSeq, encodeChat({ kind: "text", text, ts: Date.now() }))) });
+      log("check-in: wrote to the owner");
+    }
+    saveState(state);
+  }
+
   for await (const line of createInterface({ input: process.stdin })) {
     let message: { type?: string; wrapped?: string; items?: { id: number; body: string }[] };
     try {
@@ -253,6 +302,8 @@ async function main(): Promise<void> {
       } catch (err) {
         log(`could not open the chat key it was sent: ${(err as Error).message}`);
       }
+    } else if (message.type === "tick" && chatKey) {
+      chain = chain.then(checkIn).catch((err) => log(`check-in failed: ${(err as Error).message}`));
     } else if (message.type === "messages" && chatKey) {
       for (const item of message.items ?? []) {
         // One at a time, in order: sequence numbers must not interleave.

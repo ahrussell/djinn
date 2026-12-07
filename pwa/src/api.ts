@@ -118,7 +118,7 @@ export class Keykeeper {
   }
 
   config() {
-    return this.#call<{ bunker: "fake" | "tinfoil"; attested: boolean; software?: { bunker: string; perimeter: string; keykeeper?: string } | null; storage?: { persistent: boolean; detail: string } | null }>("GET", "/config");
+    return this.#call<{ bunker: "fake" | "tinfoil"; attested: boolean; software?: { bunker: string; perimeter: string; keykeeper?: string } | null; storage?: { persistent: boolean; detail: string } | null; pushKey?: string | null; tickMinutes?: number }>("GET", "/config");
   }
 
   enrol(request: { credentialId: string; spki: Uint8Array; keys: KeyBundle; pwaTokenHash: string }) {
@@ -211,6 +211,11 @@ export class Keykeeper {
     return this.#call<{ armed: true }>("POST", "/arm", {
       json: { userId, credentialId, assertion: wireAssertion(assertion), ...wireKeys(keys) },
     });
+  }
+
+  /** Where to ping this device when the Djinni has written; null to stop. */
+  setPush(userId: string, token: string, endpoint: string | null) {
+    return this.#call<Record<string, never>>("POST", `/push/${userId}`, { token, json: { endpoint } });
   }
 
   putRecoveryBlob(userId: string, token: string, method: string, blob: string) {

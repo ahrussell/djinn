@@ -1389,3 +1389,11 @@ textarea {
   gap: 0.3rem 1rem;
   font-size: 0.82rem;
 }
+
+/* The notifications row in Details: its state, then the button that changes it. */
+.notify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+}

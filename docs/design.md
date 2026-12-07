@@ -173,6 +173,17 @@ On `wake/<user>` the keykeeper:
 A Bunker running a different release gets no key. Upgrading the Bunker image
 requires a new passkey-signed delegation.
 
+**Scheduled check-ins.** The keykeeper wakes each user's agent itself, every
+two hours by default (`DJINN_TICK_MINUTES`), spread across the interval so
+machines do not all start together. A check-in is the same wake under the
+same delegation and budget; afterwards the runner is told nobody wrote, runs
+the check-in prompt, and sends a message only if the model's answer is
+something other than `NOTHING`, at most three times a day. An agent that is
+already awake is in a conversation and is skipped. Each wake is charged its
+full ten minutes, so twelve check-ins use 120 of the day's 180. The
+`wake/<user>` endpoint remains for an outside trigger, but nothing depends
+on one.
+
 When `not_after` passes, the keykeeper zeroes and drops the user's keys,
 stops their Bunker if it is awake and closes any open Perimeter panel. It
 will not take keys back until the passkey has signed a new delegation, so an
@@ -310,20 +321,24 @@ the app.
 - Queues live on the keykeeper's volume, so undelivered messages survive a
   reboot.
 
-**Push notifications.** The Bunker cannot push, so it hands the relay a
-ready-made encrypted notification:
+**Push notifications.** A notification carries no content: it is a Web Push
+with an empty body, sent by the keykeeper.
 
-1. At onboarding the PWA registers a Web Push subscription and sends its
-   public key to the agent in a chat message.
-2. When the agent decides to notify, the runner encrypts the text to that
-   subscription key (standard Web Push payload encryption) and posts it to
-   the relay.
-3. The relay forwards it to the browser's push service.
-4. The browser decrypts and shows it, with no passkey prompt.
+1. The PWA asks the browser for a push subscription, using the keykeeper's
+   VAPID public key (from `/config`), and sends the keykeeper the endpoint.
+   Only the browsers' own push services are accepted as endpoints.
+2. When the agent writes to a user whose app has not collected messages in
+   the last ten seconds, the relay asks for a notification.
+3. The keykeeper posts an empty request to the endpoint, signed with its
+   VAPID key. The service worker shows a fixed line ("Your Djinni has
+   something for you"), and the message is read by opening the app.
 
-The relay and the push service (Apple, Google or Mozilla) see ciphertext and
-timing, never content. Pushes are only sent while the Bunker is awake. On
-iOS, push needs the PWA installed to the Home Screen.
+The push service (Apple, Google or Mozilla) learns timing and nothing else,
+and there is no notification text to protect. The VAPID key is kept with the
+keykeeper's other state, which is not secret: whoever reads it could send a
+subscriber empty pings. An earlier design had the runner encrypt the
+notification text to the subscription; that put message content, however
+sealed, in front of the push service for no gain. On iOS, push needs the PWA installed to the Home Screen.
 
 ## 7. The agent
 

@@ -138,7 +138,7 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class TinfoilBunker implements BunkerController {
   #o: TinfoilOptions;
-  #runners = new Map<string, { site: Site; child: ChildProcess; timer: NodeJS.Timeout }>();
+  #runners = new Map<string, { site: Site; child: ChildProcess; timer: NodeJS.Timeout; send: (message: unknown) => void }>();
   /** Enclave mode: users whose home directory is materialised right now. */
   #open = new Map<string, Site>();
   /** Their keys, to seal the vault again whenever the client's state changes. */
@@ -502,8 +502,12 @@ export class TinfoilBunker implements BunkerController {
 
     send({ type: "init" });
     await ready;
-    this.#runners.set(userId, { site, child, timer: delivery });
+    this.#runners.set(userId, { site, child, timer: delivery, send });
     this.#log("runner started");
+  }
+
+  tick(userId: string): void {
+    this.#runners.get(userId)?.send({ type: "tick" });
   }
 
   chatKeyWanted(userId: string): string | null {

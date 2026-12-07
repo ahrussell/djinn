@@ -84,6 +84,17 @@ export class DevAgent {
     this.#running.set(userId, timer);
   }
 
+  /** A scheduled check-in: the stand-in always finds something to say. */
+  async checkIn(userId: string): Promise<void> {
+    const progress = this.#progress[userId];
+    if (!progress?.chatKey || progress.inSeq === 0) return;
+    progress.outSeq += 1;
+    const text = "A scheduled check-in. I'm the local stand-in, so there is nothing to look at, but this is where I would tell you what is new.";
+    const sealed = await seal(fromB64u(progress.chatKey), "to-user", progress.outSeq, encodeChat({ kind: "text", text, ts: Date.now() }));
+    this.#relay.push(userId, "agent", "to-user", sealed);
+    writeFileSync(this.#file, JSON.stringify(this.#progress));
+  }
+
   stop(userId: string): void {
     clearInterval(this.#running.get(userId));
     this.#running.delete(userId);
@@ -149,6 +160,10 @@ export class DevBunker extends FakeBunker {
 
   giveChatKey(userId: string, wrapped: Uint8Array): void {
     this.#agent.give(userId, wrapped).catch((err) => console.error("dev agent: could not open the chat key:", (err as Error).message));
+  }
+
+  tick(userId: string): void {
+    this.#agent.checkIn(userId).catch((err) => console.error("dev agent: check-in failed:", (err as Error).message));
   }
 
   override async stop(userId: string): Promise<void> {

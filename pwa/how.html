@@ -43,8 +43,8 @@
             </ul>
           </figcaption>
 
-          <svg class="plan-art" viewBox="0 0 360 640" role="img" aria-labelledby="plan-title plan-desc">
-            <desc id="plan-desc">Your device holds your keys and messages in the clear. It is wired to the keykeeper, an enclave that holds your keys in memory and your messages only as ciphertext; its storage holds ciphertext and account records. The keykeeper is wired to your Bunker and your Perimeter, both enclaves. The Bunker holds your messages, the chat key and the agent's memory in the clear, and reaches the outside only through the Perimeter, which holds your connector credentials.</desc>
+          <svg class="plan-art" viewBox="0 0 360 712" role="img" aria-labelledby="plan-title plan-desc">
+            <desc id="plan-desc">Your device holds your keys and messages in the clear. It is wired to the keykeeper, an enclave that holds your keys in memory and your messages only as ciphertext, wakes your agent on a schedule, and sends your device a notification when the agent has written. Its storage holds ciphertext and account records. The keykeeper is wired to your Bunker and your Perimeter, both enclaves. In the Bunker runs Hermes, the agent harness, with your messages and its memory in the clear; the Bunker also holds the chat key. It reaches the outside only through the Perimeter, which holds your connector credentials. Beyond the Perimeter are the Kimi model, in an enclave of its own, and your accounts.</desc>
             <defs>
               <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-line" width="1" height="3"/></pattern>
               <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0 0 8 4 0 8z"/></marker>
@@ -54,40 +54,49 @@
             <text class="name" x="36" y="33">Your device</text><text class="tag" x="326" y="32" text-anchor="end">the app</text>
             <g transform="translate(36 48)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">keys</text></g><g transform="translate(96 48)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g>
 
+            <line class="run" x1="60" y1="136" x2="60" y2="82"/>
+            <g transform="translate(70 105)"><rect class="mk meta" width="9" height="9"/><text class="chip" x="15" y="8.5">notify</text></g>
             <line class="run both" x1="150" y1="82" x2="150" y2="136"/>
             <g transform="translate(164 105)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">keys</text></g><g transform="translate(222 105)"><rect class="mk sealed" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g>
 
             <polygon class="wall" points="28,140 332,140 340,148 340,278 332,286 28,286 20,278 20,148"/><text class="name" x="36" y="165">Keykeeper</text><text class="tag" x="326" y="164" text-anchor="end">enclave</text>
-            <g transform="translate(36 180)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">keys</text></g><g transform="translate(96 180)"><rect class="mk sealed" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g>
+            <g transform="translate(36 180)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">keys</text></g><g transform="translate(96 180)"><rect class="mk sealed" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g><g transform="translate(232 180)"><circle class="clock" cx="4.5" cy="4.5" r="5"/><path class="clock" d="M4.5 1.8v2.7l2 1.4"/><text class="chip" x="15" y="8.5">schedule</text></g>
             <rect class="drawer-box" x="36" y="204" width="288" height="66"/><line class="drawer-top" x1="36" y1="207" x2="324" y2="207"/>
             <text class="name small" x="50" y="229">Storage</text><text class="tag" x="312" y="228" text-anchor="end">survives restarts</text>
             <g transform="translate(50 244)"><rect class="mk sealed" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g><g transform="translate(134 244)"><rect class="mk sealed" width="9" height="9"/><text class="chip" x="15" y="8.5">key backup</text></g><g transform="translate(232 244)"><rect class="mk meta" width="9" height="9"/><text class="chip" x="15" y="8.5">accounts</text></g>
 
-            <line class="run both" x1="150" y1="290" x2="150" y2="340"/>
-            <g transform="translate(164 311)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">keys</text></g><g transform="translate(222 311)"><rect class="mk sealed" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g>
-            <line class="run" x1="312" y1="290" x2="312" y2="478"/>
-            <g transform="translate(300 420) rotate(-90)"><g transform="translate(0 0)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">credentials</text></g></g>
+            <line class="run both" x1="150" y1="290" x2="150" y2="356"/>
+            <g transform="translate(164 304)"><circle class="clock" cx="4.5" cy="4.5" r="5"/><path class="clock" d="M4.5 1.8v2.7l2 1.4"/><text class="chip" x="15" y="8.5">wakes on schedule</text></g>
+            <g transform="translate(164 326)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">keys</text></g><g transform="translate(222 326)"><rect class="mk sealed" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g>
+            <line class="run" x1="312" y1="290" x2="312" y2="526"/>
+            <g transform="translate(300 452) rotate(-90)"><g transform="translate(0 0)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">credentials</text></g></g>
 
-            <polygon class="wall" points="28,344 272,344 280,352 280,422 272,430 28,430 20,422 20,352"/><text class="name" x="36" y="369">Bunker</text><text class="tag" x="266" y="368" text-anchor="end">enclave</text>
-            <g transform="translate(36 384)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g><g transform="translate(120 384)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">chat key</text></g>
-            <g transform="translate(36 406)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">agent memory</text></g>
+            <polygon class="wall" points="28,360 272,360 280,368 280,470 272,478 28,478 20,470 20,368"/><text class="name" x="36" y="385">Bunker</text><text class="tag" x="266" y="384" text-anchor="end">enclave</text>
+            <g transform="translate(36 397)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">chat key</text></g>
+            <rect class="drawer-box" x="36" y="414" width="228" height="50"/>
+            <text class="name small" x="50" y="434">Hermes</text><text class="tag" x="252" y="433" text-anchor="end">the agent</text>
+            <g transform="translate(50 444)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g><g transform="translate(134 444)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">memory</text></g>
 
-            <line class="run both" x1="150" y1="434" x2="150" y2="478"/>
-            <text class="chip" x="164" y="460">requests</text>
+            <line class="run both" x1="150" y1="482" x2="150" y2="526"/>
+            <text class="chip" x="164" y="508">requests</text>
 
-            <polygon class="wall" points="28,482 332,482 340,490 340,538 332,546 28,546 20,538 20,490"/><text class="name" x="36" y="507">Perimeter</text><text class="tag" x="326" y="506" text-anchor="end">enclave</text>
-            <g transform="translate(36 522)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">credentials</text></g>
+            <polygon class="wall" points="28,530 332,530 340,538 340,586 332,594 28,594 20,586 20,538"/><text class="name" x="36" y="555">Perimeter</text><text class="tag" x="326" y="554" text-anchor="end">enclave</text>
+            <g transform="translate(36 570)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">credentials</text></g>
 
-            <line class="run both" x1="150" y1="550" x2="150" y2="590"/>
-            <rect class="yours" x="20" y="594" width="320" height="38"/>
-            <text class="chip out" x="180" y="617" text-anchor="middle">AI model · Gmail · GitHub · Slack …</text>
+            <line class="run both" x1="105" y1="598" x2="105" y2="638"/>
+            <line class="run both" x1="273" y1="598" x2="273" y2="638"/>
+            <polygon class="wall" points="28,642 182,642 190,650 190,696 182,704 28,704 20,696 20,650"/><text class="name" x="36" y="667">Kimi</text><text class="tag" x="176" y="666" text-anchor="end">the model</text>
+            <g transform="translate(36 682)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">prompts</text></g>
+            <rect class="yours" x="206" y="642" width="134" height="62"/>
+            <text class="name small" x="220" y="666">Your accounts</text>
+            <text class="chip out" x="220" y="689">Gmail · GitHub …</text>
           </svg>
         </figure>
 
         <dl class="pieces">
           <dt>Bunker and Perimeter <span>Tinfoil's</span></dt>
           <dd>
-            Each user gets their own pair. The Bunker is the agent's machine: the harness, its memory and an encrypted workspace. The Perimeter is its only way out: it holds the
+            Each user gets their own pair. The Bunker is the agent's machine: it runs Hermes, an open-source agent harness, with its memory and an encrypted workspace. The model is Kimi, served from Tinfoil's inference enclave. The Perimeter is its only way out: it holds the
             credentials for your connectors and makes the calls, so the agent uses Gmail or GitHub without ever seeing a token.
           </dd>
           <dt>Keykeeper <span>mine, one container</span></dt>
@@ -118,6 +127,10 @@
             <b>Losing your device is not losing your Djinni.</b> A synced passkey re-derives every key on a new device. If the passkey itself is gone, a twelve-word recovery phrase,
             generated on your device and shown once at setup, unwraps a copy of your keys that the keykeeper stores but cannot read. Lose both and the data is gone: there is no
             backdoor.
+          </li>
+          <li>
+            <b>It can write first.</b> Every two hours the keykeeper wakes your Djinni with nothing waiting. It looks at what is new in your accounts and writes only if
+            something needs you, at most three times a day. A notification tells your device that it wrote, and says nothing else: the message stays sealed until you open the app.
           </li>
           <li>
             <b>Upgrades are visible, and restarts need you.</b> A keykeeper restart (including every upgrade) loses all keys. Your Djinni stops until you sign in again, and on that

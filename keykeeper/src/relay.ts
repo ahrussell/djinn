@@ -27,6 +27,9 @@ export interface RelayLimits {
 
 export const DEFAULT_LIMITS: RelayLimits = { maxMessageBytes: 64 * 1024, maxQueueLength: 1000 };
 
+/** An app that collected this recently is open and watching. */
+const WATCHING_MS = 10_000;
+
 const WRITER: Record<Direction, Role> = { "to-agent": "pwa", "to-user": "agent" };
 const READER: Record<Direction, Role> = { "to-agent": "agent", "to-user": "pwa" };
 
@@ -49,11 +52,18 @@ export class Relay {
   #db: Db;
   #wake: (userId: string) => void;
   #limits: RelayLimits;
+  /** Called when the agent has written to a user whose app is not collecting. */
+  #notify: (userId: string) => void;
+  #now: () => number;
+  /** When each user's app last collected its messages. */
+  #lastRead = new Map<string, number>();
 
-  constructor(db: Db, wake: (userId: string) => void, limits: RelayLimits = DEFAULT_LIMITS) {
+  constructor(db: Db, wake: (userId: string) => void, limits: RelayLimits = DEFAULT_LIMITS, notify: (userId: string) => void = () => {}, now: () => number = Date.now) {
     this.#db = db;
     this.#wake = wake;
     this.#limits = limits;
+    this.#notify = notify;
+    this.#now = now;
   }
 
   /** Which side of the conversation a bearer token belongs to, if either. */
@@ -76,12 +86,15 @@ export class Relay {
     queue.items.push({ id, body: toB64u(body) });
     this.#db.commit();
     if (direction === "to-agent") this.#wake(userId);
+    // An open app collects every second or two and needs no notification.
+    else if (this.#now() - (this.#lastRead.get(userId) ?? 0) > WATCHING_MS) this.#notify(userId);
     return id;
   }
 
   /** Items with an id greater than `after`, oldest first. Does not remove them. */
   pull(userId: string, role: Role, direction: Direction, after: number): { id: number; body: Uint8Array }[] {
     if (READER[direction] !== role) throw new RelayError(403, "this side cannot read that queue");
+    if (role === "pwa") this.#lastRead.set(userId, this.#now());
     return this.#queue(userId, direction)
       .items.filter((item: QueueItem) => item.id > after)
       .map((item: QueueItem) => ({ id: item.id, body: fromB64u(item.body) }));

@@ -331,6 +331,17 @@ export class KeyRelease {
     return result;
   }
 
+  /**
+   * A scheduled check-in: the same wake, under the same delegation and
+   * budget, after which the agent is told nobody wrote. An agent that is
+   * already awake is in a conversation and is left to it.
+   */
+  async tick(userId: string): Promise<WakeResult> {
+    const result = await this.wake(userId);
+    if (result === "started") this.#bunker.tick?.(userId);
+    return result;
+  }
+
   async #wake(userId: string, failure: { detail: string }): Promise<WakeResult> {
     const user = this.#db.state.users[userId]!;
     const delegation = user.delegation;

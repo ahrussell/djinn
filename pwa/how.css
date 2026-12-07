@@ -280,3 +280,9 @@ body.how {
 .plan-art .run.both {
   marker-start: url(#tip);
 }
+.plan-art .clock {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}

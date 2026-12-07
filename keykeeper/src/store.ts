@@ -52,6 +52,8 @@ export interface State {
   users: Record<string, UserRecord>;
   /** Keyed by `${userId}/${direction}`. */
   queues: Record<string, Queue>;
+  /** The key notifications are signed with (push.ts). Made on first use. */
+  vapid?: { publicKey: string; privateJwk: import("node:crypto").JsonWebKey };
 }
 
 export interface Store {
