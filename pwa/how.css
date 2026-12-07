@@ -211,146 +211,72 @@ body.how {
   color: var(--soft);
 }
 
-.holds {
-  font-size: 0.82rem;
-  line-height: 1.5;
+/* The drawing itself: one spine from your device down to the outside, and a
+   side run from the keykeeper to the Perimeter. */
+.plan-art {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+  margin: 0 auto;
 }
-.holds li + li {
-  margin-top: 0.4rem;
+.plan-art .wall {
+  fill: rgba(0, 68, 68, 0.045);
+  stroke: var(--line);
+  stroke-width: 1.5;
 }
-
-.node {
-  position: relative;
-  padding: 1rem 1.1rem 1.1rem;
-  background: var(--sheet);
+.plan-art .yours {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
 }
-.node > header,
-.drawer > header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.8rem;
-  margin-bottom: 0.75rem;
+.plan-art .drawer-box {
+  fill: var(--sheet);
+  stroke: var(--rule);
 }
-.node h3 {
-  font: 600 1.05rem/1.2 var(--sans);
+.plan-art .drawer-top {
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.plan-art .name {
+  font: 600 16px var(--sans);
   letter-spacing: -0.01em;
-  color: var(--teal);
-  margin: 0;
+  fill: var(--teal);
 }
-.tag {
-  font: 400 0.66rem/1.5 var(--mono);
-  letter-spacing: 0.05em;
+.plan-art .name.small {
+  font-size: 13px;
+}
+.plan-art .tag {
+  font: 400 9px var(--mono);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--soft);
+  fill: var(--soft);
 }
-
-/* Your device: yours, and outside every enclave. */
-.device {
-  border: 1px dashed var(--soft);
+.plan-art .chip {
+  font: 400 11.5px var(--mono);
+  fill: var(--ink);
 }
-
-/* An enclave: a ruled wall with cut corners, and a wash inside. */
-.enclave {
-  background: linear-gradient(rgba(0, 68, 68, 0.035), rgba(0, 68, 68, 0.035)), var(--sheet);
-  border: 1.5px solid var(--line);
-  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
+.plan-art .mk {
+  stroke: var(--line);
+  stroke-width: 1;
+  fill: var(--sheet);
 }
-/* The cut corners, drawn: clip-path removes the border there. */
-.enclave::before,
-.enclave::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(135deg, var(--line) 0 7.4px, transparent 7.4px) top left / 12px 12px no-repeat,
-    linear-gradient(-135deg, var(--line) 0 7.4px, transparent 7.4px) top right / 12px 12px no-repeat;
+.plan-art .mk.clear {
+  fill: var(--line);
 }
-.enclave::after {
-  background:
-    linear-gradient(45deg, var(--line) 0 7.4px, transparent 7.4px) bottom left / 12px 12px no-repeat,
-    linear-gradient(-45deg, var(--line) 0 7.4px, transparent 7.4px) bottom right / 12px 12px no-repeat;
+.plan-art .mk.sealed {
+  fill: url(#hatch);
 }
-
-/* The volume: a drawer in the keykeeper that outlives it. */
-.drawer {
-  margin-top: 1rem;
-  padding: 0.85rem 0.95rem 0.95rem;
-  background: var(--sheet);
-  border: 1px solid var(--rule);
-  border-top: 3px double var(--line);
+.plan-art .hatch-line,
+.plan-art .tip {
+  fill: var(--line);
 }
-.drawer h3 {
-  font-size: 0.92rem;
+.plan-art .run {
+  stroke: var(--line);
+  stroke-width: 1.25;
+  marker-end: url(#tip);
 }
-
-.outside {
-  padding-block: 0.2rem 0;
-  border-top: 1px dashed var(--soft);
-  padding-top: 1rem;
-}
-
-/* What passes between two pieces: a dashed run with its two directions. */
-.wire {
-  position: relative;
-  margin: 0 0 0 1.6rem;
-  padding: 0.9rem 0 0.9rem 1.3rem;
-  border-left: 1px dashed var(--line);
-  font-size: 0.76rem;
-  line-height: 1.5;
-  color: var(--soft);
-}
-.wire p {
-  position: relative;
-  margin: 0;
-  max-width: 34rem;
-}
-.wire p + p {
-  margin-top: 0.45rem;
-}
-.wire b {
-  color: var(--teal);
-}
-.wire p::before {
-  position: absolute;
-  left: -2.75rem;
-  width: 1.1rem;
-  text-align: right;
-  color: var(--teal);
-  font: 500 0.9rem/1.25 var(--mono);
-}
-.wire .down::before {
-  content: "↓";
-}
-.wire .up::before {
-  content: "↑";
-}
-
-/* Bunker and Perimeter: one above the other on a phone, side by side when
-   there is room, with the run between them turned on its side. */
-@media (min-width: 44rem) {
-  .pair {
-    display: grid;
-    grid-template-columns: 1fr 7.5rem 1fr;
-    align-items: stretch;
-  }
-  .pair .across {
-    align-self: center;
-    margin: 0;
-    padding: 0.7rem 0.5rem 0;
-    border-left: 0;
-    border-top: 1px dashed var(--line);
-    text-align: center;
-  }
-  .pair .across p::before {
-    content: "→";
-    position: static;
-    display: block;
-    width: auto;
-    text-align: center;
-    margin-top: -1.55rem;
-    margin-bottom: 0.45rem;
-    background: none;
-  }
+.plan-art .run.both {
+  marker-start: url(#tip);
 }

@@ -35,87 +35,53 @@
 
         <figure class="plan" aria-labelledby="plan-title">
           <figcaption>
-            <span class="plan-title" id="plan-title">Fig. 1 &middot; What each piece holds, and what passes between them</span>
+            <span class="plan-title" id="plan-title">Fig. 1 &middot; What lives where</span>
             <ul class="legend">
-              <li class="clear">readable here</li>
-              <li class="sealed">ciphertext only</li>
+              <li class="clear">plaintext</li>
+              <li class="sealed">ciphertext</li>
               <li class="meta">metadata</li>
             </ul>
           </figcaption>
 
-          <section class="node device">
-            <header><h3>Your device</h3><span class="tag">the app &middot; a web page &middot; not attested</span></header>
-            <ul class="holds">
-              <li class="clear"><b>Passkey.</b> Stays in its authenticator. Everything else is derived from it.</li>
-              <li class="clear"><b>Chat key, relay token.</b> Re-derived at each sign-in, kept in page memory.</li>
-              <li class="clear"><b>Owner key, workspace key.</b> Derived on three screens only: setup, re-arm, connectors.</li>
-              <li class="clear"><b>Your messages.</b></li>
-              <li class="meta"><b>Stored:</b> your account id and the software versions last seen. No keys.</li>
-            </ul>
-          </section>
+          <svg class="plan-art" viewBox="0 0 360 640" role="img" aria-labelledby="plan-title plan-desc">
+            <desc id="plan-desc">Your device holds your keys and messages in the clear. It is wired to the keykeeper, an enclave that holds your keys in memory and your messages only as ciphertext; its storage holds ciphertext and account records. The keykeeper is wired to your Bunker and your Perimeter, both enclaves. The Bunker holds your messages, the chat key and the agent's memory in the clear, and reaches the outside only through the Perimeter, which holds your connector credentials.</desc>
+            <defs>
+              <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-line" width="1" height="3"/></pattern>
+              <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0 0 8 4 0 8z"/></marker>
+            </defs>
 
-          <div class="wire">
-            <p class="down"><b>Checks the keykeeper's attestation, then sends:</b> owner and workspace keys &middot; a passkey-signed permission (3 h a day, 14 days) &middot; sealed messages &middot; the chat key, wrapped for the Bunker &middot; connector keys and sign-in codes, bound for the Perimeter</p>
-            <p class="up"><b>Gets back:</b> sealed replies &middot; proof of what the keykeeper is running &middot; status</p>
-          </div>
+            <rect class="yours" x="20" y="8" width="320" height="70"/>
+            <text class="name" x="36" y="33">Your device</text><text class="tag" x="326" y="32" text-anchor="end">the app</text>
+            <g transform="translate(36 48)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">keys</text></g><g transform="translate(96 48)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g>
 
-          <section class="node enclave">
-            <header><h3>Keykeeper</h3><span class="tag">enclave &middot; one for all users &middot; code from this repo &middot; checked by your device</span></header>
-            <ul class="holds">
-              <li class="clear"><b>Owner key, workspace key.</b> In memory only. Erased on restart, and when your permission ends.</li>
-              <li class="clear"><b>Connector credentials,</b> in passing, on their way to your Perimeter.</li>
-              <li class="sealed"><b>Messages</b> and the <b>wrapped chat key,</b> relayed. It never has the chat key.</li>
-            </ul>
-            <section class="drawer">
-              <header><h3>Keykeeper storage</h3><span class="tag">encrypted volume &middot; key managed by Tinfoil &middot; survives restarts &middot; treated as not secret</span></header>
-              <ul class="holds">
-                <li class="meta"><b>Accounts:</b> passkey public keys, token hashes.</li>
-                <li class="meta"><b>Your signed permission</b> and the minutes used today.</li>
-                <li class="sealed"><b>Messages</b> waiting to be collected.</li>
-                <li class="sealed"><b>Recovery copy of your keys,</b> wrapped by your twelve words.</li>
-              </ul>
-            </section>
-          </section>
+            <line class="run both" x1="150" y1="82" x2="150" y2="136"/>
+            <g transform="translate(164 105)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">keys</text></g><g transform="translate(222 105)"><rect class="mk sealed" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g>
 
-          <div class="wire">
-            <p class="down"><b>On each wake:</b> starts both machines &middot; recomputes the release it expects and compares digests &middot; unlocks the disk with the workspace key &middot; relays sealed messages &middot; stops them on its own timer</p>
-            <p class="up"><b>Gets back:</b> sealed replies &middot; a request for the chat key</p>
-          </div>
+            <polygon class="wall" points="28,140 332,140 340,148 340,278 332,286 28,286 20,278 20,148"/><text class="name" x="36" y="165">Keykeeper</text><text class="tag" x="326" y="164" text-anchor="end">enclave</text>
+            <g transform="translate(36 180)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">keys</text></g><g transform="translate(96 180)"><rect class="mk sealed" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g>
+            <rect class="drawer-box" x="36" y="204" width="288" height="66"/><line class="drawer-top" x1="36" y1="207" x2="324" y2="207"/>
+            <text class="name small" x="50" y="229">Storage</text><text class="tag" x="312" y="228" text-anchor="end">survives restarts</text>
+            <g transform="translate(50 244)"><rect class="mk sealed" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g><g transform="translate(134 244)"><rect class="mk sealed" width="9" height="9"/><text class="chip" x="15" y="8.5">key backup</text></g><g transform="translate(232 244)"><rect class="mk meta" width="9" height="9"/><text class="chip" x="15" y="8.5">accounts</text></g>
 
-          <div class="pair">
-            <section class="node enclave">
-              <header><h3>Bunker</h3><span class="tag">enclave &middot; one per user &middot; Tinfoil's &middot; checked by the keykeeper</span></header>
-              <ul class="holds">
-                <li class="clear"><b>Chat key</b> and <b>your messages.</b></li>
-                <li class="clear"><b>The agent:</b> its harness, memory and workspace, on a disk only the workspace key opens.</li>
-                <li class="clear"><b>What it reads</b> from your accounts.</li>
-                <li class="none"><b>Never:</b> a connector credential.</li>
-              </ul>
-            </section>
-            <div class="wire across">
-              <p class="down"><b>Every outbound request,</b> without credentials</p>
-            </div>
-            <section class="node enclave">
-              <header><h3>Perimeter</h3><span class="tag">enclave &middot; one per user &middot; Tinfoil's &middot; checked by the keykeeper</span></header>
-              <ul class="holds">
-                <li class="clear"><b>Connector credentials:</b> API keys and sign-in tokens. They stay here.</li>
-                <li class="clear"><b>The agent's traffic,</b> to add the credential and apply the policy.</li>
-                <li class="meta"><b>Policy:</b> what the agent may reach.</li>
-              </ul>
-            </section>
-          </div>
+            <line class="run both" x1="150" y1="290" x2="150" y2="340"/>
+            <g transform="translate(164 311)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">keys</text></g><g transform="translate(222 311)"><rect class="mk sealed" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g>
+            <line class="run" x1="312" y1="290" x2="312" y2="478"/>
+            <g transform="translate(300 420) rotate(-90)"><g transform="translate(0 0)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">credentials</text></g></g>
 
-          <div class="wire">
-            <p class="down"><b>Out, with the credential attached</b></p>
-          </div>
+            <polygon class="wall" points="28,344 272,344 280,352 280,422 272,430 28,430 20,422 20,352"/><text class="name" x="36" y="369">Bunker</text><text class="tag" x="266" y="368" text-anchor="end">enclave</text>
+            <g transform="translate(36 384)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">messages</text></g><g transform="translate(120 384)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">chat key</text></g>
+            <g transform="translate(36 406)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">agent memory</text></g>
 
-          <section class="node outside">
-            <header><h3>Outside</h3><span class="tag">reached only through the Perimeter</span></header>
-            <ul class="holds">
-              <li class="clear"><b>Tinfoil Inference.</b> The model, in an enclave of its own.</li>
-              <li class="clear"><b>Gmail, GitHub, Slack&hellip;</b> They see their own data and nothing else.</li>
-            </ul>
-          </section>
+            <line class="run both" x1="150" y1="434" x2="150" y2="478"/>
+            <text class="chip" x="164" y="460">requests</text>
+
+            <polygon class="wall" points="28,482 332,482 340,490 340,538 332,546 28,546 20,538 20,490"/><text class="name" x="36" y="507">Perimeter</text><text class="tag" x="326" y="506" text-anchor="end">enclave</text>
+            <g transform="translate(36 522)"><rect class="mk clear" width="9" height="9"/><text class="chip" x="15" y="8.5">credentials</text></g>
+
+            <line class="run both" x1="150" y1="550" x2="150" y2="590"/>
+            <rect class="yours" x="20" y="594" width="320" height="38"/>
+            <text class="chip out" x="180" y="617" text-anchor="middle">AI model · Gmail · GitHub · Slack …</text>
+          </svg>
         </figure>
 
         <dl class="pieces">
