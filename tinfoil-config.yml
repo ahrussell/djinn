@@ -24,7 +24,7 @@ networks:
 
 containers:
   - name: keykeeper
-    image: "ghcr.io/ahrussell/djinn@sha256:f983d178dbb15440334e81c8800731cc7e28af471e297c9c23737d42ed3efe6d"
+    image: "ghcr.io/ahrussell/djinn@sha256:d914168162b9d6eb3bdd678f95b544de843471019a86f240d80b22ffc872dc48"
     env:
       - DJINN_BUNKER: "tinfoil"
       # Tells clients this keykeeper is in an enclave they must verify.
