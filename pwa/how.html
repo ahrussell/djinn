@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>How Djinn works</title>
+    <meta name="description" content="A walkthrough of Djinn's design: where your keys and data are, what each piece holds, and what I would change." />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="theme-color" content="#fcfcfa" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/how.css" />
+  </head>
+  <body class="how">
+    <article class="paper">
+      <header class="mast">
+        <a class="wordmark home" href="/"><img src="/favicon.svg" alt="" width="22" height="22" /><span>Djinn</span></a>
+        <a class="btn btn-small" href="/">Open the app</a>
+      </header>
+
+      <div class="body">
+        <p class="eyebrow">Design walkthrough</p>
+        <h1 class="display">How Djinn works</h1>
+
+        <h2 class="eyebrow section" id="goal">Goal</h2>
+        <p class="lede">
+          Djinn are personal agents that keep working when you are away: they wake on a schedule, read what you connected, and message you. The goal is to make that kind of agent
+          &ldquo;end-to-end encrypted&rdquo; in the sense that matters for an agent:
+          <b>your keys and your data are never in plaintext anywhere except inside attested confidential computing</b>, running code you can name.
+        </p>
+        <p>The operator (me), the cloud and Tinfoil's control plane see only ciphertext and metadata.</p>
+
+        <h2 class="eyebrow section" id="how">How</h2>
+        <p>Three pieces run in Tinfoil enclaves, and one runs on your device.</p>
+
+        <figure class="plan" aria-labelledby="plan-title">
+          <figcaption>
+            <span class="plan-title" id="plan-title">Fig. 1 &middot; What each piece holds, and what passes between them</span>
+            <ul class="legend">
+              <li class="clear">readable here</li>
+              <li class="sealed">ciphertext only</li>
+              <li class="meta">metadata</li>
+            </ul>
+          </figcaption>
+
+          <section class="node device">
+            <header><h3>Your device</h3><span class="tag">the app &middot; a web page &middot; not attested</span></header>
+            <ul class="holds">
+              <li class="clear"><b>Passkey.</b> Stays in its authenticator. Everything else is derived from it.</li>
+              <li class="clear"><b>Chat key, relay token.</b> Re-derived at each sign-in, kept in page memory.</li>
+              <li class="clear"><b>Owner key, workspace key.</b> Derived on three screens only: setup, re-arm, connectors.</li>
+              <li class="clear"><b>Your messages.</b></li>
+              <li class="meta"><b>Stored:</b> your account id and the software versions last seen. No keys.</li>
+            </ul>
+          </section>
+
+          <div class="wire">
+            <p class="down"><b>Checks the keykeeper's attestation, then sends:</b> owner and workspace keys &middot; a passkey-signed permission (3 h a day, 14 days) &middot; sealed messages &middot; the chat key, wrapped for the Bunker &middot; connector keys and sign-in codes, bound for the Perimeter</p>
+            <p class="up"><b>Gets back:</b> sealed replies &middot; proof of what the keykeeper is running &middot; status</p>
+          </div>
+
+          <section class="node enclave">
+            <header><h3>Keykeeper</h3><span class="tag">enclave &middot; one for all users &middot; code from this repo &middot; checked by your device</span></header>
+            <ul class="holds">
+              <li class="clear"><b>Owner key, workspace key.</b> In memory only. Erased on restart, and when your permission ends.</li>
+              <li class="clear"><b>Connector credentials,</b> in passing, on their way to your Perimeter.</li>
+              <li class="sealed"><b>Messages</b> and the <b>wrapped chat key,</b> relayed. It never has the chat key.</li>
+            </ul>
+            <section class="drawer">
+              <header><h3>Keykeeper storage</h3><span class="tag">encrypted volume &middot; key managed by Tinfoil &middot; survives restarts &middot; treated as not secret</span></header>
+              <ul class="holds">
+                <li class="meta"><b>Accounts:</b> passkey public keys, token hashes.</li>
+                <li class="meta"><b>Your signed permission</b> and the minutes used today.</li>
+                <li class="sealed"><b>Messages</b> waiting to be collected.</li>
+                <li class="sealed"><b>Recovery copy of your keys,</b> wrapped by your twelve words.</li>
+              </ul>
+            </section>
+          </section>
+
+          <div class="wire">
+            <p class="down"><b>On each wake:</b> starts both machines &middot; recomputes the release it expects and compares digests &middot; unlocks the disk with the workspace key &middot; relays sealed messages &middot; stops them on its own timer</p>
+            <p class="up"><b>Gets back:</b> sealed replies &middot; a request for the chat key</p>
+          </div>
+
+          <div class="pair">
+            <section class="node enclave">
+              <header><h3>Bunker</h3><span class="tag">enclave &middot; one per user &middot; Tinfoil's &middot; checked by the keykeeper</span></header>
+              <ul class="holds">
+                <li class="clear"><b>Chat key</b> and <b>your messages.</b></li>
+                <li class="clear"><b>The agent:</b> its harness, memory and workspace, on a disk only the workspace key opens.</li>
+                <li class="clear"><b>What it reads</b> from your accounts.</li>
+                <li class="none"><b>Never:</b> a connector credential.</li>
+              </ul>
+            </section>
+            <div class="wire across">
+              <p class="down"><b>Every outbound request,</b> without credentials</p>
+            </div>
+            <section class="node enclave">
+              <header><h3>Perimeter</h3><span class="tag">enclave &middot; one per user &middot; Tinfoil's &middot; checked by the keykeeper</span></header>
+              <ul class="holds">
+                <li class="clear"><b>Connector credentials:</b> API keys and sign-in tokens. They stay here.</li>
+                <li class="clear"><b>The agent's traffic,</b> to add the credential and apply the policy.</li>
+                <li class="meta"><b>Policy:</b> what the agent may reach.</li>
+              </ul>
+            </section>
+          </div>
+
+          <div class="wire">
+            <p class="down"><b>Out, with the credential attached</b></p>
+          </div>
+
+          <section class="node outside">
+            <header><h3>Outside</h3><span class="tag">reached only through the Perimeter</span></header>
+            <ul class="holds">
+              <li class="clear"><b>Tinfoil Inference.</b> The model, in an enclave of its own.</li>
+              <li class="clear"><b>Gmail, GitHub, Slack&hellip;</b> They see their own data and nothing else.</li>
+            </ul>
+          </section>
+        </figure>
+
+        <dl class="pieces">
+          <dt>Bunker and Perimeter <span>Tinfoil's</span></dt>
+          <dd>
+            Each user gets their own pair. The Bunker is the agent's machine: the harness, its memory and an encrypted workspace. The Perimeter is its only way out: it holds the
+            credentials for your connectors and makes the calls, so the agent uses Gmail or GitHub without ever seeing a token.
+          </dd>
+          <dt>Keykeeper <span>mine, one container</span></dt>
+          <dd>
+            A persistent agent needs someone to hold your keys while you sleep. The keykeeper does that inside an enclave: it keeps each user's Bunker keys in memory, wakes the Bunker
+            and Perimeter on schedule, checks that they are running the expected release, unlocks them, and stops them again. It is also the relay: it stores accounts and message
+            ciphertext on an encrypted volume, so those survive a reboot. Keys do not: they are never written down.
+          </dd>
+          <dt>The app <span>a PWA</span></dt>
+          <dd>
+            Everything starts from a <b>passkey</b>. Your keys are derived from it on your device (WebAuthn PRF), and nothing is stored in the browser. A passkey signature authorises
+            the agent to work in the background for a bounded time: 3 hours a day for 14 days. When that runs out the keykeeper stops the agent, erases your keys from its memory, and
+            will not take them back until your passkey signs again.
+          </dd>
+        </dl>
+
+        <p>What that gives you:</p>
+        <ul class="gives">
+          <li>
+            <b>Messages are encrypted between you and your Bunker.</b> The chat key is wrapped to a key the Bunker generates and never passes through the keykeeper in the clear. The
+            relay stores only ciphertext.
+          </li>
+          <li>
+            <b>You check the keykeeper before trusting it.</b> Before sending a key, the app verifies the keykeeper's attestation against the release published from this repository.
+            The keykeeper in turn checks the Bunker and Perimeter by recomputing the configuration it expects and comparing digests.
+          </li>
+          <li>
+            <b>Losing your device is not losing your Djinni.</b> A synced passkey re-derives every key on a new device. If the passkey itself is gone, a twelve-word recovery phrase,
+            generated on your device and shown once at setup, unwraps a copy of your keys that the keykeeper stores but cannot read. Lose both and the data is gone: there is no
+            backdoor.
+          </li>
+          <li>
+            <b>Upgrades are visible, and restarts need you.</b> A keykeeper restart (including every upgrade) loses all keys. Your Djinni stops until you sign in again, and on that
+            sign-in the app shows what software changed and the evidence for it, before your passkey hands the keys over again.
+          </li>
+        </ul>
+
+        <h2 class="eyebrow section" id="notes">Notes</h2>
+
+        <h3 class="note">The cold start is too slow.</h3>
+        <p>Every wake boots two enclaves and verifies them, which takes minutes. This is a large UX gap for a chat interface.</p>
+
+        <h3 class="note">There are a few choices I wouldn't make in production.</h3>
+        <ul class="gives">
+          <li>
+            <b>A multi-tenant keykeeper that is also the relay.</b> One enclave holds every user's keys and also sees everyone's traffic patterns. It is one target and one failure
+            domain.
+          </li>
+          <li>
+            <b>Shipping the client as a web page.</b> The app is re-downloaded on every visit and is not attested, so whoever serves it can change it. On three screens it holds your
+            owner key. A signed native app, or a reproducible build users can pin, would close that.
+          </li>
+          <li>
+            <b>Owner-level keys, on a server, valid indefinitely.</b> The Bunker's owner key is all-or-nothing and does not expire. The keykeeper erases its copy when your 14 days
+            end, but that is my code keeping a promise, not cryptography: while it holds the key it could do anything an owner can. I would much rather the Perimeter and Bunker
+            issued scoped, expiring tokens (&ldquo;start and unlock, until the 21st&rdquo;).
+          </li>
+        </ul>
+
+        <h3 class="note">Driving the Perimeter from code needed its undocumented API.</h3>
+        <p>
+          The Perimeter is configured through a settings panel that <code>tinfoil perimeter open</code> serves on localhost, over an attested SSH session. There is no documented API
+          behind it, so I read the panel's source (v0.1.73) and spoke its protocol. The keykeeper runs the CLI inside its enclave and takes the session from its output:
+        </p>
+<pre><code>const child = spawn("tinfoil", ["perimeter", "open", site.perimeter, "--identity", site.identity]);
+// ...
+const match = /http:\/\/127\.0\.0\.1:(\d+)\/app\/#session=([\w-]+)/.exec(line);
+resolve({ port: Number(match[1]), session: match[2] });</code></pre>
+        <p>
+          Then it calls the panel's API as the panel would. Reading returns the whole configuration, the connector catalogue and a revision number; writing is a list of path edits
+          plus credentials, applied against that revision:
+        </p>
+<pre><code>const headers = { host: local, origin: `http://${local}`, "x-tinfoil-session": panel.session };
+
+const view  = (panel) =&gt; perimeterJson(panel, "GET", "/");
+const apply = (panel, current, edit) =&gt;
+  perimeterJson(panel, "POST", "/policy/edits",
+    { changes: edit.changes, credentials: edit.credentials, revision: current.revision });</code></pre>
+        <p>Adding a connector means turning a catalogue preset into that edit, and first-run setup is the same write the panel's own wizard makes:</p>
+<pre><code>flatten({
+  data: { onboarding: { completed: true } },
+  connections: {
+    network: { preset: "tcp", tcp: { hosts: ["*"] } },
+    "package-registries": { preset: "tcp", tcp: { hosts: REGISTRY_HOSTS, ports: [80, 443] } },
+  },
+  policies: { "network-default": NETWORK_POLICY },
+});
+// then: default_access.network = web ? "allow" : "off"</code></pre>
+        <p>
+          It works, but it is pinned to one Perimeter release and could break when the panel changes. A supported API would also let the app talk to the Perimeter directly, so
+          credentials would not pass through the keykeeper on their way in.
+        </p>
+
+        <h3 class="note">Google sign-in needed my own OAuth client.</h3>
+        <p>
+          The Perimeter's catalogue ships a Google OAuth client of the &ldquo;desktop app&rdquo; kind. Google only lets that kind return to a loopback address
+          (<code>http://127.0.0.1:&hellip;</code>), which is right for the panel on your laptop, where the CLI is listening. In Djinn the panel lives inside the keykeeper's enclave and
+          the user is on a phone: Google would send the browser to an address where nothing is listening. The client is also in testing mode, limited to Tinfoil's own test users. So
+          the deployment brings a &ldquo;web application&rdquo; client of its own, registered with the keykeeper's address as its return URL, and swaps it in whenever a connector
+          signs in with Google:
+        </p>
+<pre><code>// The deployment's Google client, never one the caller names.
+if (usesGoogle(preset)) {
+  delete given.client_id;
+  delete given.client_secret;
+  if (clients.google) Object.assign(given, { client_id: clients.google.id, client_secret: clients.google.secret });
+}</code></pre>
+        <p>
+          Ideally, the keykeeper would not have to interface with the Perimeter at all: the client would onboard connectors itself, without credentials passing through the keykeeper.
+        </p>
+
+        <h3 class="note">Attestation changes are visible, but trust needs more thought.</h3>
+        <p>
+          The app tells you when the keykeeper, Bunker or Perimeter release changed. That is the WhatsApp/Signal &ldquo;security code changed&rdquo; notice, and it has the same
+          weakness: almost nobody can judge it. A digest proves <i>which</i> code runs, not that the code is good. Only the keykeeper is checked on your device; the Bunker and
+          Perimeter are checked by the keykeeper on your behalf. Real trust would need reproducible builds, a public log of releases, and someone other than the operator reviewing
+          them.
+        </p>
+
+        <h3 class="note">Smaller gaps.</h3>
+        <ul class="gives">
+          <li>The agent's own prompt and runner are installed at wake and are not part of what is measured.</li>
+          <li>The volume's key is managed by Tinfoil, so nothing stored on it is treated as secret, and a rolled-back volume or workspace would not be detected.</li>
+          <li>
+            The operator still sees metadata: who has an account, when their agent wakes, how much they talk. This seems like an unavoidable gap, but has an analogue in the E2EE
+            messenger space.
+          </li>
+          <li>I did not tune the agent itself: what it does on a wake, how it decides to message you, how it reads.</li>
+        </ul>
+
+        <footer class="colophon">
+          <a href="https://github.com/ahrussell/djinn/blob/main/docs/design.md">The full design</a>
+          <a href="https://github.com/ahrussell/djinn">Source, AGPL-3.0</a>
+          <a href="/">Open the app</a>
+        </footer>
+      </div>
+    </article>
+  </body>
+</html>

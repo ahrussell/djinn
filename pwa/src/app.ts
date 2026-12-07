@@ -230,7 +230,7 @@ async function openSession(userId: string, credentialId: string, prf: PrfOutputs
 
 // --- Onboarding frame -------------------------------------------------------
 
-const HOW_IT_WORKS = "https://github.com/ahrussell/djinn/blob/main/docs/design.md";
+const HOW_IT_WORKS = "/how.html";
 
 const STEPS = ["Passkey", "Setup", "Phrase", "Accounts"];
 

@@ -49,7 +49,7 @@ if (html.split(DEV_RELEASE).length !== 2) throw new Error("index.html should car
 if (html.split('src="/src/app.ts"').length !== 2) throw new Error("index.html should load /src/app.ts once");
 emit("index.html", html.replace('src="/src/app.ts"', 'src="/src/app.js"').replaceAll(DEV_KEYKEEPER, keykeeper).replace(DEV_RELEASE, DEV_RELEASE.replace('""', `"${release}"`)));
 
-for (const file of ["styles.css", "manifest.webmanifest", "icon.svg", "favicon.svg"]) emit(file, readFileSync(join(root, "pwa", file)));
+for (const file of ["styles.css", "how.html", "how.css", "manifest.webmanifest", "icon.svg", "favicon.svg"]) emit(file, readFileSync(join(root, "pwa", file)));
 for (const file of readdirSync(join(root, "pwa/fonts")).filter((name) => name.endsWith(".woff2"))) emit(`fonts/${file}`, readFileSync(join(root, "pwa/fonts", file)));
 emit("vendor/tinfoil.js", readFileSync(join(root, "pwa/vendor/tinfoil.js")));
 for (const [dir, target] of [["pwa/src", "src"], ["shared", "shared"]] as const) {

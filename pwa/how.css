@@ -1,0 +1,356 @@
+/* The walkthrough page: a longer sheet on the same drafting table, with one
+   plan drawing. Tokens and fonts come from styles.css. */
+
+body.how {
+  height: auto;
+  min-height: 100%;
+}
+
+.paper {
+  max-width: 46rem;
+  margin: 0 auto;
+  background: var(--sheet);
+  border-inline: 1px solid var(--rule);
+}
+@media (min-width: 50rem) {
+  .paper {
+    margin-block: 1.25rem 3rem;
+    border: 1px solid var(--rule);
+    box-shadow:
+      5px 6px 0 -1px var(--sheet),
+      5px 6px 0 0 var(--rule);
+  }
+}
+
+.paper .home {
+  gap: 0.55rem;
+  text-decoration: none;
+}
+.paper a.btn {
+  text-decoration: none;
+}
+
+.paper .body {
+  padding: 2.4rem 1.5rem 2.5rem;
+}
+@media (min-width: 50rem) {
+  .paper .body {
+    padding: 3.2rem 3rem 3rem;
+  }
+}
+
+.paper p,
+.paper li,
+.paper dd {
+  text-wrap: pretty;
+}
+.paper .body > p,
+.paper .gives,
+.paper .pieces {
+  max-width: 38rem;
+}
+/* Long prose reads in the serif; the mono is kept for the drawing and code. */
+.paper .body > p:not(.eyebrow):not(.lede),
+.paper .gives,
+.paper .pieces dd {
+  font: 1.02rem/1.6 var(--serif);
+}
+.paper .lede b {
+  color: var(--teal);
+}
+.paper a {
+  color: var(--teal);
+  text-underline-offset: 0.18em;
+}
+.paper a:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.paper h3.note {
+  font: 600 1.12rem/1.25 var(--sans);
+  letter-spacing: -0.01em;
+  color: var(--teal);
+  margin: 2.2rem 0 0.6rem;
+}
+.paper .section + h3.note {
+  margin-top: 0;
+}
+
+.gives {
+  list-style: none;
+  margin: 0 0 1.2rem;
+  padding: 0;
+}
+.gives li {
+  position: relative;
+  padding-left: 1.4rem;
+  margin-bottom: 0.8rem;
+}
+.gives li::before {
+  content: "";
+  position: absolute;
+  left: 0.1rem;
+  top: 0.62em;
+  width: 0.55rem;
+  border-top: 1px solid var(--soft);
+}
+
+.pieces {
+  margin: 2.4rem 0 1.6rem;
+}
+.pieces dt {
+  font: 600 1rem/1.3 var(--sans);
+  color: var(--teal);
+  margin-top: 1.2rem;
+}
+.pieces dt span {
+  font: 400 0.72rem/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--soft);
+  margin-left: 0.5rem;
+}
+.pieces dd {
+  margin: 0.3rem 0 0;
+}
+
+.paper pre {
+  margin: 1rem 0 1.2rem;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  background: #eef2f0;
+  border-left: 2px solid var(--teal);
+  font: 0.78rem/1.6 var(--mono);
+  tab-size: 2;
+}
+.paper pre code {
+  background: none;
+  padding: 0;
+  font: inherit;
+}
+
+.colophon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.6rem;
+  margin-top: 3.2rem;
+  padding-top: 1.4rem;
+  border-top: 1px dashed var(--rule);
+  font-size: 0.82rem;
+}
+
+/* --- The plan ------------------------------------------------------------ */
+
+.plan {
+  --line: var(--teal);
+  margin: 1.8rem 0 0;
+  padding: 0;
+}
+.plan figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
+  margin-bottom: 1.1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--line);
+}
+.plan-title {
+  font: 500 0.7rem/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+/* The three marks: a filled square is readable there, a hatched one is
+   ciphertext, an empty one is metadata. */
+.legend,
+.holds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  font-size: 0.72rem;
+  color: var(--soft);
+}
+.legend li,
+.holds li {
+  position: relative;
+  padding-left: 1.25rem;
+}
+.legend li::before,
+.holds li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.42em;
+  width: 0.62rem;
+  height: 0.62rem;
+  border: 1px solid var(--line);
+}
+.clear::before {
+  background: var(--line);
+}
+.sealed::before {
+  background: repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 3px);
+}
+.holds .none::before {
+  height: 0;
+  top: 0.75em;
+  border-width: 1px 0 0;
+  border-color: var(--faint);
+}
+.holds .none,
+.holds .none b {
+  color: var(--soft);
+}
+
+.holds {
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.holds li + li {
+  margin-top: 0.4rem;
+}
+
+.node {
+  position: relative;
+  padding: 1rem 1.1rem 1.1rem;
+  background: var(--sheet);
+}
+.node > header,
+.drawer > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+  margin-bottom: 0.75rem;
+}
+.node h3 {
+  font: 600 1.05rem/1.2 var(--sans);
+  letter-spacing: -0.01em;
+  color: var(--teal);
+  margin: 0;
+}
+.tag {
+  font: 400 0.66rem/1.5 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+/* Your device: yours, and outside every enclave. */
+.device {
+  border: 1px dashed var(--soft);
+}
+
+/* An enclave: a ruled wall with cut corners, and a wash inside. */
+.enclave {
+  background: linear-gradient(rgba(0, 68, 68, 0.035), rgba(0, 68, 68, 0.035)), var(--sheet);
+  border: 1.5px solid var(--line);
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
+}
+/* The cut corners, drawn: clip-path removes the border there. */
+.enclave::before,
+.enclave::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, var(--line) 0 7.4px, transparent 7.4px) top left / 12px 12px no-repeat,
+    linear-gradient(-135deg, var(--line) 0 7.4px, transparent 7.4px) top right / 12px 12px no-repeat;
+}
+.enclave::after {
+  background:
+    linear-gradient(45deg, var(--line) 0 7.4px, transparent 7.4px) bottom left / 12px 12px no-repeat,
+    linear-gradient(-45deg, var(--line) 0 7.4px, transparent 7.4px) bottom right / 12px 12px no-repeat;
+}
+
+/* The volume: a drawer in the keykeeper that outlives it. */
+.drawer {
+  margin-top: 1rem;
+  padding: 0.85rem 0.95rem 0.95rem;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-top: 3px double var(--line);
+}
+.drawer h3 {
+  font-size: 0.92rem;
+}
+
+.outside {
+  padding-block: 0.2rem 0;
+  border-top: 1px dashed var(--soft);
+  padding-top: 1rem;
+}
+
+/* What passes between two pieces: a dashed run with its two directions. */
+.wire {
+  position: relative;
+  margin: 0 0 0 1.6rem;
+  padding: 0.9rem 0 0.9rem 1.3rem;
+  border-left: 1px dashed var(--line);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--soft);
+}
+.wire p {
+  position: relative;
+  margin: 0;
+  max-width: 34rem;
+}
+.wire p + p {
+  margin-top: 0.45rem;
+}
+.wire b {
+  color: var(--teal);
+}
+.wire p::before {
+  position: absolute;
+  left: -2.75rem;
+  width: 1.1rem;
+  text-align: right;
+  color: var(--teal);
+  font: 500 0.9rem/1.25 var(--mono);
+}
+.wire .down::before {
+  content: "↓";
+}
+.wire .up::before {
+  content: "↑";
+}
+
+/* Bunker and Perimeter: one above the other on a phone, side by side when
+   there is room, with the run between them turned on its side. */
+@media (min-width: 44rem) {
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 7.5rem 1fr;
+    align-items: stretch;
+  }
+  .pair .across {
+    align-self: center;
+    margin: 0;
+    padding: 0.7rem 0.5rem 0;
+    border-left: 0;
+    border-top: 1px dashed var(--line);
+    text-align: center;
+  }
+  .pair .across p::before {
+    content: "→";
+    position: static;
+    display: block;
+    width: auto;
+    text-align: center;
+    margin-top: -1.55rem;
+    margin-bottom: 0.45rem;
+    background: none;
+  }
+}
