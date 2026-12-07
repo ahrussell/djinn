@@ -1,0 +1,29 @@
+# Djinn's PWA on the Hetzner box: one Caddy serving static files.
+#
+# Ports 80/443 on the box belong to the shared edge Caddy, which terminates
+# TLS for the PWA's hostname and proxies here over the `backend_default`
+# network, so nothing here publishes a host port. The keykeeper does not run
+# on this box: it runs in a Tinfoil Container. This box only ever serves the
+# app's static files and sees no keys and no messages.
+name: djinn
+
+services:
+  web:
+    image: caddy:2-alpine
+    container_name: djinn-web   # stable upstream name for the edge Caddy
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../pwa:/srv/pwa:ro
+    networks:
+      - edge
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+networks:
+  edge:
+    external: true
+    name: backend_default

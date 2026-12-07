@@ -1,0 +1,7 @@
+#!/bin/bash
+# Runs a command with the Perimeter's credential placeholders loaded. Hermes
+# strips credentials from its shell tool's environment, so the agent calls
+# this for anything that needs one. The Perimeter swaps in the real
+# credential on the way out; nothing here is a secret.
+eval "$(/usr/local/bin/perimeter env)"
+exec "$@"

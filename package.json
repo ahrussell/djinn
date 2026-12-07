@@ -1,0 +1,20 @@
+{
+  "name": "djinn",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test \"shared/*.test.ts\" \"keykeeper/test/*.test.ts\" \"pwa/test/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "keykeeper": "DJINN_BUNKER=fake node keykeeper/src/main.ts",
+    "pwa": "node pwa/serve.ts",
+    "keykeeper:tinfoil": "DJINN_BUNKER=tinfoil node keykeeper/src/main.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3"
+  }
+}

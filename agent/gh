@@ -1,0 +1,6 @@
+#!/bin/bash
+# gh with the Perimeter's credential placeholders loaded. Hermes strips
+# credentials from its shell tool's environment, so the agent calls this
+# instead of plain gh. The Perimeter swaps in the real token on the way out.
+eval "$(/usr/local/bin/perimeter env)"
+exec /nix/var/nix/profiles/default/bin/gh "$@"

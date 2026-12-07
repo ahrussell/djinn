@@ -1,0 +1,1391 @@
+/* Djinn. Drafting paper, teal ink, dashed rules: the look of Tinfoil's own
+   site, since this runs on their machines. Fonts are open-licensed stand-ins
+   served from this origin (see fonts/README.md). No third-party requests:
+   the page talks to the keykeeper and nothing else. */
+
+@font-face { font-family: "Source Serif 4"; font-weight: 400; font-display: swap; src: url("/fonts/source-serif-4-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-weight: 600; font-display: swap; src: url("/fonts/source-serif-4-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "DM Mono"; font-weight: 400; font-display: swap; src: url("/fonts/dm-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "DM Mono"; font-weight: 500; font-display: swap; src: url("/fonts/dm-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 600; font-display: swap; src: url("/fonts/dm-sans-latin-600-normal.woff2") format("woff2"); }
+
+:root {
+  --canvas: #f3f4f1;
+  --sheet: #fcfcfa;
+  --ink: #05252e;
+  --teal: #004444;
+  --soft: #4b7b7a;
+  --faint: #8aa5a3;
+  --rule: #cfd8d5;
+  --grid: rgba(0, 68, 68, 0.045);
+  --button: #0b2a33;
+  --alert: #a8431d;
+  --alert-wash: #fbf1ea;
+  --ok: #0d6b55;
+  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: "DM Sans", "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* A button's corners are cut, not rounded. */
+  --notch: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 16px 16px,
+    var(--canvas);
+  color: var(--ink);
+  font: 400 0.95rem/1.55 var(--mono);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* One sheet of paper on the drafting table, with a second showing beneath. */
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-width: 32rem;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background: var(--sheet);
+  border-inline: 1px solid var(--rule);
+}
+@media (min-width: 36rem) {
+  .shell {
+    height: calc(100dvh - 3rem);
+    margin-top: 1.25rem;
+    border: 1px solid var(--rule);
+    box-shadow:
+      5px 6px 0 -1px var(--sheet),
+      5px 6px 0 0 var(--rule);
+  }
+}
+
+.mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.95rem 1.5rem;
+  border-bottom: 1px dashed var(--rule);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font: 600 1.15rem/1 var(--sans);
+  letter-spacing: -0.02em;
+  color: var(--teal);
+}
+/* Once the Djinni has a name the wordmark carries it; a long one is cut short. */
+#wordmark {
+  overflow: hidden;
+  padding-block: 0.15em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The mark, still (src/hypercube.ts draws it). It hangs outside the line so
+   the header keeps its height. */
+.mark {
+  --tone: var(--teal);
+  flex: none;
+  width: 1.6em;
+  height: 1.6em;
+  margin: -0.3em 0.34em -0.3em -0.12em;
+}
+
+.mark[data-state="paused"] {
+  --tone: var(--faint);
+}
+/* In chat the title carries what the Djinni is doing, and its details. */
+.mast-status {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 0.72rem/1.2 var(--mono);
+  color: var(--soft);
+}
+.mast-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+.mast-side .btn {
+  margin-block: -0.4rem;
+}
+@media (max-width: 30rem) {
+  .mast-side .badge {
+    display: none;
+  }
+}
+
+.badge {
+  flex: none;
+  white-space: nowrap;
+  font: 0.68rem/1 var(--mono);
+  color: var(--soft);
+  border: 1px dashed var(--faint);
+  padding: 0.35rem 0.55rem;
+}
+
+#stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1.5rem 1.5rem 2rem;
+}
+
+/* What the page has checked about the keykeeper, at the foot of every screen. */
+.attest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  padding: 0.55rem 1.5rem 0.6rem;
+  border-top: 1px dashed var(--rule);
+  font: 0.64rem/1.55 var(--mono);
+  letter-spacing: 0.02em;
+  color: var(--soft);
+}
+.attest:empty {
+  display: none;
+}
+.attest::before {
+  content: "";
+  align-self: center;
+  width: 0.42rem;
+  height: 0.42rem;
+  margin-right: 0.65em;
+  border: 1px dashed var(--soft);
+}
+.attest[data-ok="true"]::before {
+  border: 0;
+  background: var(--ok);
+}
+.attest > span:not(:last-child)::after {
+  content: "·";
+  margin: 0 0.6em;
+  color: var(--faint);
+}
+.attest a {
+  color: inherit;
+  text-decoration: underline dashed;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 0.3em;
+}
+.attest a:hover {
+  color: var(--teal);
+}
+.attest a:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.lede a {
+  color: var(--teal);
+  text-underline-offset: 0.18em;
+}
+.lede a:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.screen > * {
+  animation: rise 0.5s var(--ease) both;
+}
+.screen > :nth-child(2) { animation-delay: 0.04s; }
+.screen > :nth-child(3) { animation-delay: 0.08s; }
+.screen > :nth-child(4) { animation-delay: 0.12s; }
+.screen > :nth-child(5) { animation-delay: 0.16s; }
+.screen > :nth-child(n + 6) { animation-delay: 0.2s; }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* --- Type ---------------------------------------------------------------- */
+
+h1 {
+  font: 600 1.7rem/1.15 var(--sans);
+  letter-spacing: -0.02em;
+  color: var(--teal);
+  margin: 0 0 0.75rem;
+  text-wrap: balance;
+}
+
+h1.display {
+  font-size: clamp(2.1rem, 8.5vw, 2.7rem);
+  line-height: 1.05;
+  margin-bottom: 1.1rem;
+}
+
+.eyebrow {
+  font: 500 0.7rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--soft);
+  margin: 0 0 0.9rem;
+}
+
+.eyebrow.section {
+  margin-top: 3.2rem;
+  padding-top: 2rem;
+  border-top: 1px dashed var(--rule);
+}
+h2.display-2 {
+  font: 600 clamp(1.7rem, 6.5vw, 2.1rem) / 1.08 var(--sans);
+  letter-spacing: -0.02em;
+  color: var(--teal);
+  text-transform: none;
+  margin-bottom: 1rem;
+}
+
+.lede {
+  color: var(--soft);
+  font: 1.14rem/1.5 var(--serif);
+  margin: 0 0 1.5rem;
+  text-wrap: pretty;
+}
+
+.fine {
+  color: var(--soft);
+  font-size: 0.8rem;
+  margin: 1.1rem 0 0;
+}
+
+code {
+  font: 0.9em var(--mono);
+  color: var(--ink);
+  background: #e9eeec;
+  padding: 0.1em 0.4em;
+}
+
+b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.warn {
+  border: 1px dashed var(--alert);
+  background: var(--alert-wash);
+  color: #6b2c14;
+  font-size: 0.82rem;
+  margin: 1.25rem 0 0;
+  padding: 0.7rem 0.9rem;
+}
+
+.error {
+  color: var(--alert);
+  font-size: 0.86rem;
+  margin: 0.9rem 0 0;
+}
+.error:empty {
+  display: none;
+}
+
+/* --- The lamp ------------------------------------------------------------- */
+/* The one recurring image: the mark, a tesseract (src/hypercube.ts), drawn the
+   way the site's illustrations are, in one ink over a halftone screen. Still
+   while the Djinni sleeps; turning inside a turning ring while it wakes;
+   turning in a field of dots when awake. */
+
+.lamp {
+  --size: 2.4rem;
+  --tone: var(--teal);
+  position: relative;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+}
+button.lamp {
+  appearance: none;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+button.lamp:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 5px;
+}
+
+.lamp-large {
+  --size: 5.5rem;
+  margin: 1.4rem 0 2.2rem 1.6rem;
+}
+.lamp-large i:nth-child(1) {
+  inset: -55%;
+}
+
+.lamp i {
+  position: absolute;
+  border-radius: 50%;
+}
+
+/* The halftone field. */
+.lamp i:nth-child(1) {
+  inset: -28%;
+  background: radial-gradient(circle, var(--tone) 34%, transparent 36%) 0 0 / 5px 5px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent 96%);
+  mask-image: radial-gradient(closest-side, #000 30%, transparent 96%);
+  opacity: 0.16;
+  transition: opacity 0.6s;
+}
+
+/* The figure. It is drawn to stay inside the ring at every turn. */
+.lamp i:nth-child(2) {
+  inset: 0;
+}
+.hypercube {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The ring. */
+.lamp i:nth-child(3) {
+  inset: -3%;
+  border: 1.5px dashed var(--tone);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.lamp[data-state="waking"] i:nth-child(1) {
+  opacity: 0.35;
+}
+.lamp[data-state="waking"] i:nth-child(3) {
+  opacity: 1;
+  animation: spin 2.4s linear infinite;
+}
+
+/* In the chat header the turning figure says "waking" by itself. */
+.chat-head .lamp i:nth-child(3) {
+  display: none;
+}
+
+.lamp[data-state="awake"] i:nth-child(1) {
+  opacity: 0.6;
+  animation: breathe 3.6s ease-in-out infinite;
+}
+
+.lamp[data-state="paused"] {
+  --tone: var(--faint);
+}
+
+/* The wandering lamp (src/lamp.ts): the Djinni. It lives in the title, where
+   the mark is, pops into a ring of dashes and re-forms elsewhere on the sheet
+   or back in the title, and can be dragged and thrown. It takes no room of
+   its own: the slot is a point at the sheet's corner that it, and what it
+   says, are positioned from. */
+.lamp-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  width: 0;
+  height: 0;
+}
+.lamp-wander {
+  position: absolute;
+  margin: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: bob 5.5s ease-in-out infinite;
+}
+.lamp-wander i:nth-child(1) {
+  inset: -28%;
+}
+/* In the title it is the mark: no field behind it, and it sits still. */
+.lamp-wander.lamp-home {
+  animation: none;
+}
+.lamp-wander.lamp-home i:nth-child(1) {
+  opacity: 0;
+}
+/* The mark gives up its place while the lamp stands in it. */
+.mark.mark-out .hypercube {
+  visibility: hidden;
+}
+.lamp-wander.lamp-held {
+  cursor: grabbing;
+  animation: none;
+}
+.lamp-wander.lamp-gone {
+  pointer-events: none;
+}
+.lamp-wander.lamp-gone i {
+  visibility: hidden;
+}
+.lamp-mote {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 2px;
+  margin: -1px 0 0 -2.5px;
+  background: var(--tone);
+  opacity: 0;
+  pointer-events: none;
+}
+.lamp-mote-dot {
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+}
+
+/* What the Djinni says when it is tapped (src/greet.ts): a card of its own,
+   set beside it, with a corner turned towards it. It speaks in the serif, as
+   it does in the conversation. */
+.bubble {
+  --tail: 2rem;
+  position: absolute;
+  z-index: 1;
+  width: min(20.5rem, calc(100vw - 2.6rem));
+  padding: 1rem 1.1rem 1.05rem;
+  background: #fff;
+  border: 1px solid var(--teal);
+  box-shadow:
+    4px 4px 0 -1px var(--sheet),
+    4px 4px 0 0 var(--teal);
+  transform-origin: var(--tail) 0;
+  transition: opacity 0.18s;
+  animation: speak 0.3s var(--ease) both;
+}
+.bubble::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--tail) - 6px);
+  top: -6.5px;
+  width: 11px;
+  height: 11px;
+  background: #fff;
+  border: solid var(--teal);
+  border-width: 1px 0 0 1px;
+  transform: rotate(45deg);
+}
+.bubble[data-side="above"] {
+  transform-origin: var(--tail) 100%;
+}
+.bubble[data-side="above"]::before {
+  top: auto;
+  bottom: -6.5px;
+  transform: rotate(225deg);
+}
+.bubble[data-away] {
+  opacity: 0;
+  pointer-events: none;
+}
+/* The same card set in the page: what the Djinni asks during setup. Its tail
+   points up at the title, where the Djinni is. */
+.bubble-inline {
+  position: relative;
+  width: auto;
+  flex: 1 1 auto;
+  max-width: 26rem;
+  margin: 0;
+}
+/* The Djinni with what it is asking: side by side, the bubble's corner turned
+   to it; stacked on a narrow screen, the corner turned up. */
+.asker {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.1rem;
+  margin: 0.2rem 0 1.8rem;
+}
+.asker .lamp {
+  --size: 4.2rem;
+  flex: none;
+  margin: 0.3rem 0.5rem 0 0.4rem;
+}
+.asker .bubble-inline {
+  transform-origin: 0 1.9rem;
+}
+.asker .bubble-inline::before {
+  left: -6.5px;
+  top: calc(1.9rem - 6px);
+  transform: rotate(-45deg);
+}
+@media (max-width: 30rem) {
+  .asker {
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .asker .bubble-inline {
+    align-self: stretch;
+    transform-origin: var(--tail) 0;
+  }
+  .asker .bubble-inline::before {
+    left: calc(var(--tail) - 6px);
+    top: -6.5px;
+    transform: rotate(45deg);
+  }
+}
+.bubble-inline .stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.bubble-inline .stack textarea {
+  width: 100%;
+  resize: vertical;
+}
+.bubble-inline form + .bubble-more {
+  margin-top: 0.35rem;
+  margin-left: -0.5rem;
+}
+.bubble .eyebrow {
+  margin-bottom: 0.6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.bubble-say p {
+  margin: 0;
+  font: 1.1rem/1.4 var(--serif);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.bubble-say p + p {
+  margin-top: 0.4rem;
+  color: var(--soft);
+}
+.bubble-body {
+  margin-top: 0.95rem;
+}
+.bubble .row input {
+  flex: 1;
+  min-width: 0;
+}
+.bubble-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+}
+.bubble .row + .bubble-more {
+  margin-top: 0.35rem;
+  margin-left: -0.5rem;
+}
+.bubble .error {
+  margin-top: 0.7rem;
+  font-size: 0.8rem;
+}
+
+@keyframes speak {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.1);
+    opacity: 0.4;
+  }
+}
+
+/* --- Buttons and fields ---------------------------------------------------- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-top: 1.75rem;
+}
+
+.btn {
+  appearance: none;
+  font: 500 0.88rem/1 var(--mono);
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--faint);
+  border-radius: 0;
+  padding: 0.85rem 1.2rem;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--ease),
+    border-color 0.15s,
+    background 0.15s;
+}
+.btn:hover {
+  border-color: var(--teal);
+  background: #eef2f0;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+.card-head:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.btn[data-busy]::after {
+  content: "";
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-left: 0.6em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.05em;
+  animation: spin 0.7s linear infinite;
+}
+
+.btn-primary {
+  color: #fff;
+  background: var(--button);
+  border-color: var(--button);
+  clip-path: var(--notch);
+}
+.btn-primary:hover {
+  background: var(--teal);
+  border-color: var(--teal);
+}
+/* clip-path would cut an outline off, so focus shows inside instead. */
+.btn-primary:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #7fd1c4;
+}
+
+.btn-quiet {
+  background: none;
+  border-color: transparent;
+  color: var(--soft);
+  padding-inline: 0.5rem;
+  text-decoration: underline dashed;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 0.35em;
+}
+.btn-quiet:hover {
+  color: var(--teal);
+  background: none;
+  border-color: transparent;
+}
+
+.btn-small {
+  font-size: 0.78rem;
+  padding: 0.55rem 0.8rem;
+}
+
+input[type="text"],
+input[type="password"],
+textarea {
+  width: 100%;
+  font: 0.95rem/1.4 var(--mono);
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--faint);
+  border-radius: 0;
+  padding: 0.7rem 0.85rem;
+}
+::placeholder {
+  color: var(--faint);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* --- Welcome --------------------------------------------------------------- */
+
+.claims {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px dashed var(--rule);
+}
+.claims li {
+  padding: 0.8rem 0 0.8rem 1.5rem;
+  border-bottom: 1px dashed var(--rule);
+  color: var(--soft);
+  font-size: 0.86rem;
+  position: relative;
+}
+.claims li::before {
+  content: "";
+  position: absolute;
+  left: 0.15rem;
+  top: 1.25rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  background: var(--teal);
+}
+
+.dev-toggle {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin-top: 2rem;
+  color: var(--soft);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+.dev-toggle input {
+  accent-color: var(--teal);
+  margin-top: 0.2rem;
+}
+
+/* --- Onboarding ------------------------------------------------------------ */
+
+.pips {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0;
+  margin: -0.4rem 0 2rem;
+  padding: 0;
+  border: 1px dashed var(--rule);
+}
+.pips li {
+  font: 500 0.6rem/1 var(--mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding: 0.6rem 0.2rem;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    color 0.3s,
+    background 0.3s;
+}
+.pips li + li {
+  border-left: 1px dashed var(--rule);
+}
+.pips li[data-state="done"] {
+  color: var(--soft);
+  background: #edf2f0;
+}
+.pips li[data-state="now"] {
+  color: #fff;
+  background: var(--teal);
+}
+
+.checklist {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border-top: 1px dashed var(--rule);
+}
+.checklist li {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr;
+  align-items: baseline;
+  padding: 0.65rem 0;
+  border-bottom: 1px dashed var(--rule);
+  color: var(--faint);
+  font-size: 0.88rem;
+  transition: color 0.3s;
+}
+.checklist li::before {
+  content: "□";
+  color: var(--faint);
+}
+.checklist li small {
+  grid-column: 2;
+  font: 0.74rem/1.4 var(--mono);
+  color: var(--soft);
+}
+.checklist li small:empty {
+  display: none;
+}
+.checklist li[data-state="run"] {
+  color: var(--ink);
+}
+.checklist li[data-state="run"]::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--teal);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  align-self: center;
+}
+.checklist li[data-state="done"] {
+  color: var(--ink);
+}
+.checklist li[data-state="done"]::before {
+  content: "■";
+  color: var(--ok);
+}
+.checklist li[data-state="skip"]::before {
+  content: "–";
+  color: var(--soft);
+}
+.checklist li[data-state="fail"]::before {
+  content: "✕";
+  color: var(--alert);
+}
+
+.terms {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, auto) 1fr;
+  margin: 0;
+  border-top: 1px dashed var(--rule);
+}
+.terms dt,
+.terms dd {
+  margin: 0;
+  padding: 0.85rem 0;
+  border-bottom: 1px dashed var(--rule);
+}
+.terms dt {
+  font: 500 0.68rem/1.6 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--soft);
+  padding-right: 1rem;
+  padding-top: 1.05rem;
+  border-right: 1px dashed var(--rule);
+}
+.terms dd {
+  color: var(--ink);
+  font: 1.02rem/1.45 var(--serif);
+  padding-left: 1rem;
+}
+
+.phrase {
+  list-style: none;
+  counter-reset: word;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 0;
+  border-top: 1px dashed var(--faint);
+  border-left: 1px dashed var(--faint);
+  background: #fff;
+}
+.phrase li {
+  counter-increment: word;
+  font: 500 0.92rem/1 var(--mono);
+  border-right: 1px dashed var(--faint);
+  border-bottom: 1px dashed var(--faint);
+  padding: 0.85rem 0.4rem 0.85rem 0.6rem;
+  white-space: nowrap;
+  animation: rise 0.5s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+.phrase li::before {
+  content: counter(word, decimal-leading-zero);
+  display: inline-block;
+  width: 1.9em;
+  color: var(--faint);
+  font-size: 0.72em;
+  font-weight: 400;
+}
+@media (max-width: 23rem) {
+  .phrase {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.phrase-check {
+  display: grid;
+  gap: 0.8rem;
+}
+.phrase-check label span {
+  display: block;
+  font: 500 0.68rem/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--soft);
+  margin-bottom: 0.4rem;
+}
+.phrase-check input[data-ok="true"] {
+  border-color: var(--ok);
+  box-shadow: inset 3px 0 0 var(--ok);
+}
+
+.cards {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+.card {
+  background: #fff;
+  border: 1px solid var(--rule);
+  box-shadow:
+    4px 4px 0 -1px var(--sheet),
+    4px 4px 0 0 var(--rule);
+  transition: border-color 0.2s;
+}
+.card[data-on="true"] {
+  border-color: var(--teal);
+}
+.card-head {
+  appearance: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.2rem 1rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0.9rem 1rem;
+  cursor: pointer;
+}
+.card-head b {
+  font: 600 1.15rem/1.2 var(--serif);
+}
+.card-head .state {
+  font: 0.7rem/1.9 var(--mono);
+  color: var(--soft);
+}
+.card[data-on="true"] .state {
+  color: var(--ok);
+}
+.card-head small {
+  grid-column: 1 / -1;
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+.card-body {
+  padding: 0 1rem 1rem;
+  color: var(--soft);
+  font-size: 0.82rem;
+}
+.card-body p {
+  margin: 0 0 0.8rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--rule);
+}
+.row {
+  display: flex;
+  gap: 0.5rem;
+}
+.row input {
+  padding: 0.5rem 0.7rem;
+  font-size: 0.86rem;
+}
+.row .btn {
+  white-space: nowrap;
+}
+
+/* --- Chat ------------------------------------------------------------------ */
+
+#stage.is-chat {
+  padding: 0;
+  overflow: hidden;
+}
+#stage.is-chat .screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 0.9rem 1.5rem 0.9rem 1.75rem;
+  border-bottom: 1px dashed var(--rule);
+}
+.chat-head > div:not(.lamp) {
+  flex: 1;
+  min-width: 0;
+}
+.chat-head h1 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.status {
+  margin: 0.15rem 0 0;
+  font-size: 0.74rem;
+  color: var(--soft);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0.9rem 1.5rem 0;
+  padding: 0.8rem 0.9rem;
+  border: 1px dashed var(--teal);
+  background: #edf2f0;
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+.banner[hidden] {
+  display: none;
+}
+.banner p {
+  margin: 0;
+  flex: 1;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem 0.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+
+.empty {
+  max-width: 17rem;
+  margin: 18vh auto 0;
+  text-align: center;
+  color: var(--faint);
+  font: 1.02rem/1.5 var(--serif);
+}
+.scroll:has(.typing:not([hidden])) .empty,
+.scroll:has(.thread[data-empty="false"]) .empty {
+  display: none;
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.msg {
+  max-width: 88%;
+  animation: rise 0.4s var(--ease) both;
+}
+.msg p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.msg time {
+  display: block;
+  margin-top: 0.35rem;
+  font: 0.66rem/1 var(--mono);
+  color: var(--faint);
+}
+
+/* The Djinni speaks in the serif, like the body of a post. */
+.msg-agent {
+  align-self: flex-start;
+  padding-left: 0.95rem;
+  border-left: 2px solid var(--teal);
+  font: 1.1rem/1.55 var(--serif);
+  color: var(--ink);
+}
+
+.msg-user {
+  align-self: flex-end;
+  color: #fff;
+  background: var(--button);
+  clip-path: var(--notch);
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9rem;
+}
+.msg-user time {
+  text-align: right;
+  color: #9dbfbb;
+}
+
+.typing {
+  display: flex;
+  gap: 0.3rem;
+  padding: 1.1rem 0 0.4rem 0.95rem;
+}
+.typing[hidden] {
+  display: none;
+}
+.typing i {
+  width: 0.36rem;
+  height: 0.36rem;
+  background: var(--teal);
+  animation: blink 1.2s steps(2, jump-none) infinite;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+#stage.is-chat .error {
+  margin: 0.4rem 1.5rem 0;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem 1rem;
+  border-top: 1px dashed var(--rule);
+}
+.composer textarea {
+  resize: none;
+  max-height: 10rem;
+}
+.composer .send {
+  padding: 0.9rem 1rem;
+}
+
+/* --- Details sheet ---------------------------------------------------------- */
+
+.sheet {
+  width: min(32rem, 100%);
+  max-width: 100%;
+  margin: auto auto 0;
+  padding: 1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom));
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--teal);
+  border-bottom: 0;
+  border-radius: 0;
+  animation: rise 0.3s var(--ease);
+}
+.sheet::backdrop {
+  background: rgba(5, 37, 46, 0.35);
+}
+.sheet h2 {
+  font: 600 1.3rem/1.2 var(--sans);
+  letter-spacing: -0.02em;
+  color: var(--teal);
+  margin: 0 0 1rem;
+}
+
+/* --- Connectors ------------------------------------------------------------ */
+
+.connectors {
+  margin-top: 1.5rem;
+}
+.connectors > input {
+  width: 100%;
+  margin-top: 0.6rem;
+}
+.connectors .cards {
+  margin-top: 0.9rem;
+}
+.connectors .card-body .row + .row {
+  margin-top: 0.5rem;
+}
+.connectors .card-body .row input {
+  flex: 1;
+  min-width: 0;
+}
+.connectors .card-body a:not(.btn) {
+  color: var(--teal);
+}
+.signin-code {
+  font: 600 1.5rem/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  user-select: all;
+}
+.toggle {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  margin-top: 1.6rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--rule);
+  font-size: 0.82rem;
+  color: var(--soft);
+  cursor: pointer;
+}
+.toggle input {
+  width: auto;
+  margin-top: 0.2rem;
+  accent-color: var(--teal);
+}
+.toggle b {
+  color: var(--ink);
+}
+
+/* --- Desktop ---------------------------------------------------------------- */
+/* The same sheet, turned to landscape. The welcome page sets its two halves
+   side by side; every other screen is a single column in the middle of it. */
+
+@media (min-width: 62rem) {
+  .shell {
+    max-width: 74rem;
+    width: calc(100% - 5rem);
+    height: calc(100dvh - 4.5rem);
+    margin-top: 2rem;
+  }
+  .mast {
+    padding: 1.15rem 3.5rem;
+  }
+  .attest {
+    padding-inline: 3.5rem;
+  }
+  #stage {
+    padding: 2.5rem 3.5rem 3rem;
+  }
+
+  .screen {
+    max-width: 34rem;
+    margin: clamp(0.5rem, 7vh, 4.5rem) auto 0;
+  }
+
+  .screen-welcome {
+    max-width: none;
+    margin-top: clamp(0rem, 3vh, 2rem);
+    columns: 2;
+    column-gap: 7rem;
+    column-rule: 1px dashed var(--rule);
+  }
+  .screen-welcome > * {
+    break-inside: avoid;
+  }
+  .screen-welcome h1.display {
+    font-size: clamp(2.8rem, 4.3vw, 3.7rem);
+    line-height: 1.02;
+    margin-bottom: 1.4rem;
+  }
+  .screen-welcome h2.display-2 {
+    font-size: clamp(2rem, 3vw, 2.5rem);
+  }
+  .screen-welcome .lede {
+    font-size: 1.16rem;
+  }
+  .screen-welcome .claims li {
+    font-size: 0.9rem;
+    padding-block: 0.95rem;
+  }
+  .screen-welcome .claims li::before {
+    top: 1.45rem;
+  }
+  .screen-welcome .actions {
+    margin-block: 1.8rem 2.2rem;
+  }
+  .screen-welcome .eyebrow.section {
+    break-before: column;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* The details sheet becomes a card in the middle of the page. */
+  .sheet {
+    width: 34rem;
+    margin: auto;
+    padding: 2rem 2.25rem;
+    border-bottom: 1px solid var(--teal);
+    box-shadow: 5px 6px 0 -1px var(--sheet), 5px 6px 0 0 var(--teal);
+  }
+
+  #stage.is-chat .screen {
+    max-width: 50rem;
+    margin: 0 auto;
+    border-inline: 1px dashed var(--rule);
+  }
+  .chat-head,
+  .composer {
+    padding-inline: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* The notice shown at sign-in when the software has changed (src/upgrade.ts). */
+.changes {
+  list-style: none;
+  margin: 1.4rem 0 1.6rem;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+.change {
+  background: #fff;
+  border: 1px solid var(--teal);
+  padding: 0.9rem 1.05rem 1rem;
+}
+.change .eyebrow {
+  margin-bottom: 0.35rem;
+}
+.change p {
+  margin: 0;
+}
+.change-versions {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.95rem;
+}
+.change-from {
+  opacity: 0.6;
+}
+.change .fine {
+  margin-top: 0.3rem;
+}
+.change-proof {
+  margin-top: 0.7rem !important;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.change-links {
+  margin-top: 0.6rem !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  font-size: 0.82rem;
+}

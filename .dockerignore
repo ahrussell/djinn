@@ -1,0 +1,6 @@
+*
+!package.json
+!shared
+!keykeeper/src
+!agent
+shared/*.test.ts

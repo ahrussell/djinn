@@ -1,0 +1,9 @@
+node_modules/
+dist/
+data/
+.env
+.env.*
+*.log
+.DS_Store
+data-tinfoil
+data-enclave-dev

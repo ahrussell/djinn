@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <style>@media (prefers-color-scheme: dark) { .ink { stroke: #7fd6cf } .ink-fill { fill: #7fd6cf } }</style>
+  <g class="ink" fill="none" stroke="#004444" stroke-width="26" stroke-linecap="round">
+    <path d="M251.0 269.9L362.8 236.1" opacity="0.28"/>
+    <path d="M251.0 269.9L250.0 393.0" opacity="0.28"/>
+    <path d="M251.0 269.9L164.9 220.7" opacity="0.28"/>
+    <path d="M251.0 269.9L239.8 251.7" opacity="0.64"/>
+    <path d="M362.8 236.1L370.1 369.5" opacity="0.28"/>
+    <path d="M362.8 236.1L284.5 176.1" opacity="0.28"/>
+    <path d="M362.8 236.1L449.8 184.3" opacity="0.64"/>
+    <path d="M250.0 393.0L370.1 369.5" opacity="0.28"/>
+    <path d="M250.0 393.0L157.0 358.6" opacity="0.28"/>
+    <path d="M250.0 393.0L236.5 477.8" opacity="0.64"/>
+    <path d="M370.1 369.5L286.2 326.9" opacity="0.28"/>
+    <path d="M370.1 369.5L478.0 447.7" opacity="0.64"/>
+    <path d="M164.9 220.7L284.5 176.1" opacity="0.28"/>
+    <path d="M164.9 220.7L157.0 358.6" opacity="0.28"/>
+    <path d="M164.9 220.7L67.3 149.8" opacity="0.64"/>
+    <path d="M284.5 176.1L286.2 326.9" opacity="0.28"/>
+    <path d="M284.5 176.1L307.1 34.2" opacity="0.64"/>
+    <path d="M157.0 358.6L286.2 326.9" opacity="0.28"/>
+    <path d="M157.0 358.6L34.0 431.8" opacity="0.64"/>
+    <path d="M286.2 326.9L316.1 375.4" opacity="0.64"/>
+    <path d="M239.8 251.7L449.8 184.3" opacity="1.00"/>
+    <path d="M239.8 251.7L236.5 477.8" opacity="1.00"/>
+    <path d="M239.8 251.7L67.3 149.8" opacity="1.00"/>
+    <path d="M449.8 184.3L478.0 447.7" opacity="1.00"/>
+    <path d="M449.8 184.3L307.1 34.2" opacity="1.00"/>
+    <path d="M236.5 477.8L478.0 447.7" opacity="1.00"/>
+    <path d="M236.5 477.8L34.0 431.8" opacity="1.00"/>
+    <path d="M478.0 447.7L316.1 375.4" opacity="1.00"/>
+    <path d="M67.3 149.8L307.1 34.2" opacity="1.00"/>
+    <path d="M67.3 149.8L34.0 431.8" opacity="1.00"/>
+    <path d="M307.1 34.2L316.1 375.4" opacity="1.00"/>
+    <path d="M34.0 431.8L316.1 375.4" opacity="1.00"/>
+  </g>
+  <g class="ink-fill" fill="#004444">
+    <circle cx="251.0" cy="269.9" r="30" opacity="0.45"/>
+    <circle cx="362.8" cy="236.1" r="30" opacity="0.45"/>
+    <circle cx="250.0" cy="393.0" r="30" opacity="0.45"/>
+    <circle cx="370.1" cy="369.5" r="30" opacity="0.45"/>
+    <circle cx="164.9" cy="220.7" r="30" opacity="0.45"/>
+    <circle cx="284.5" cy="176.1" r="30" opacity="0.45"/>
+    <circle cx="157.0" cy="358.6" r="30" opacity="0.45"/>
+    <circle cx="286.2" cy="326.9" r="30" opacity="0.45"/>
+    <circle cx="239.8" cy="251.7" r="30" opacity="1.00"/>
+    <circle cx="449.8" cy="184.3" r="30" opacity="1.00"/>
+    <circle cx="236.5" cy="477.8" r="30" opacity="1.00"/>
+    <circle cx="478.0" cy="447.7" r="30" opacity="1.00"/>
+    <circle cx="67.3" cy="149.8" r="30" opacity="1.00"/>
+    <circle cx="307.1" cy="34.2" r="30" opacity="1.00"/>
+    <circle cx="34.0" cy="431.8" r="30" opacity="1.00"/>
+    <circle cx="316.1" cy="375.4" r="30" opacity="1.00"/>
+  </g>
+</svg>

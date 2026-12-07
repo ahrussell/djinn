@@ -1,0 +1,23 @@
+# Djinn's own Caddy, behind the box's shared edge Caddy (which owns TLS), so
+# this listens on plain HTTP and only serves the built PWA.
+:80 {
+	encode zstd gzip
+	root * /srv/pwa
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Cross-Origin-Opener-Policy same-origin
+		# Network first in the service worker, and never a stale shell: a
+		# stale page could talk to a keykeeper the current build no longer names.
+		Cache-Control no-cache
+		-Server
+	}
+
+	# Older builds kept the modules' .ts names; current builds emit .js.
+	@modules path *.ts
+	header @modules Content-Type "text/javascript; charset=utf-8"
+
+	file_server
+}

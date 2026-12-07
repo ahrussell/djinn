@@ -1,0 +1,10 @@
+{
+  "name": "Djinn",
+  "short_name": "Djinn",
+  "description": "An always-on personal agent that values your privacy. End-to-end encrypted: only you can read it.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f4f1",
+  "theme_color": "#fcfcfa",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

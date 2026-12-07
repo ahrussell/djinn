@@ -1,0 +1,73 @@
+# The keykeeper as a Tinfoil Container. This file is measured: what it says
+# is what a client verifies before it sends the keykeeper any keys.
+#
+#   tinfoil container create djinn-keykeeper --repo ahrussell/djinn --tag vX.Y.Z --public --secret TINFOIL_ADMIN_KEY --secret DJINN_GOOGLE_CLIENT_ID --secret DJINN_GOOGLE_CLIENT_SECRET --secret DJINN_TINFOIL_INFERENCE_KEY --secret DJINN_VOLUME_KEY --volume djinn-state:state
+#
+# See deploy/README.md.
+# 0.14.19 or later: earlier images hang at boot when a volume is declared
+# for the workload to unlock. (0.15.x is refused at deploy on this account.)
+cvm-version: 0.14.19
+cpus: 2
+memory: 8192
+
+# Where enrolments, delegations, sealed vaults and queued messages are kept,
+# so they survive a restart. No key-secret: the keykeeper unlocks it itself
+# at boot with DJINN_VOLUME_KEY (keykeeper/src/volume.ts).
+volumes:
+  - name: state
+
+networks:
+  # The keykeeper drives the Tinfoil control plane and opens SSH sessions to
+  # each user's Perimeter, whose address is not known in advance.
+  upstream:
+    egress: open
+
+containers:
+  - name: keykeeper
+    image: "ghcr.io/ahrussell/djinn@sha256:f983d178dbb15440334e81c8800731cc7e28af471e297c9c23737d42ed3efe6d"
+    env:
+      - DJINN_BUNKER: "tinfoil"
+      # Tells clients this keykeeper is in an enclave they must verify.
+      - DJINN_ATTESTED: "1"
+      # The only web origin allowed to call it, and the passkey relying party.
+      - DJINN_ORIGIN: "https://djinn.ahrussell.com"
+      - DJINN_RP_ID: "djinn.ahrussell.com"
+      # This server's own address: where a connector's sign-in returns to.
+      - DJINN_PUBLIC_URL: "https://djinn-keykeeper.ahrussell.containers.tinfoil.dev"
+      # Per-user Bunkers; owner keys and client state in memory only.
+      - DJINN_ENCLAVE_HOMES: "/state/homes"
+      # The persistent volume to unlock at boot, mounted at /data below.
+      - DJINN_VOLUME: "state"
+      # The operator organization's private config registry: the only one a
+      # Bunker or Perimeter config is accepted from.
+      - DJINN_TINFOIL_REGISTRY_ID: "https://registry.tinfoil.sh/scopes/97e00986e1e3d8618cf8cc92efbd9430"
+    secrets:
+      # Lets the keykeeper create, start and stop Bunkers on the operator's
+      # Tinfoil account. It cannot open one: that takes a user's keys.
+      - TINFOIL_ADMIN_KEY
+      # Djinn's own Google sign-in client, for the Google connectors.
+      - DJINN_GOOGLE_CLIENT_ID
+      - DJINN_GOOGLE_CLIENT_SECRET
+      # The model key every Djinni uses, paid for by the operator. It goes to
+      # each user's Perimeter, never to their agent.
+      - DJINN_TINFOIL_INFERENCE_KEY
+      # Unlocks the state volume. Tinfoil manages this secret and so could
+      # read the volume: nothing kept there is secret (keykeeper/src/store.ts).
+      - DJINN_VOLUME_KEY
+    networks: [upstream]
+    read_only: true
+    persistent_volumes: [state:/data]
+    # Live keys and each user's Tinfoil client files are memory only: a
+    # restart forgets them, and users re-arm with their passkey.
+    tmpfs:
+      /state: "rw,nosuid,nodev,size=256m"
+      /tmp: "rw,nosuid,nodev,size=64m"
+    restart: always
+
+shim:
+  upstream-port: 8787
+  paths:
+    - /*
+  # The PWA, and the keykeeper's own origin: the Perimeter settings panel it
+  # forwards is a page served from here that calls back to here.
+  origins: ["https://djinn.ahrussell.com", "https://djinn-keykeeper.ahrussell.containers.tinfoil.dev"]
